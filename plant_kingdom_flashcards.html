@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Kingdom – BioHack</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#faf7f0;
+    --surface:#f2eddf;
+    --card:#ffffff;
+    --border:#ddd0ae;
+    --accent:#7a5c1e;
+    --accent2:#b08030;
+    --text:#2e2010;
+    --muted:#a08850;
+    --tag-bg:#f0e8cc;
+    --hbg:rgba(250,247,240,0.96);
+    --card-back:#f5efdf;
+    --shadow:rgba(100,70,20,0.09);
+    --grid:rgba(122,92,30,0.05);
+    --overlay:rgba(200,180,130,0.65);
+    --pfill:#7a5c1e;
+    --bad:#b83232;
+    --good:#2e7d32;
+  }
+  [data-theme="dark"] {
+    --bg:#130f08;
+    --surface:#1a150d;
+    --card:#211a0e;
+    --border:#352b14;
+    --accent:#d4a040;
+    --accent2:#b08030;
+    --text:#f0e0b8;
+    --muted:#7a6030;
+    --tag-bg:#1e1810;
+    --hbg:rgba(19,15,8,0.96);
+    --card-back:#1c1609;
+    --shadow:rgba(0,0,0,0.50);
+    --grid:rgba(200,150,40,0.04);
+    --overlay:rgba(5,3,0,0.82);
+    --pfill:#d4a040;
+    --bad:#e05a5a;
+    --good:#7acc60;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+
+  header{position:sticky;top:0;z-index:100;background:var(--hbg);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:52px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;transition:background .3s,border-color .3s;}
+  .logo{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:900;letter-spacing:-.02em;color:var(--text);}
+  .logo-by{font-family:'DM Sans',sans-serif;font-size:.62rem;font-weight:400;color:var(--muted);margin-left:8px;}
+  .theme-btn{width:36px;height:36px;border-radius:50%;background:var(--tag-bg);border:1.5px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all .2s;flex-shrink:0;}
+  .theme-btn:hover{border-color:var(--accent);transform:scale(1.1);}
+
+  .filter-bar{position:relative;z-index:1;padding:10px 20px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);background:var(--surface);transition:background .3s,border-color .3s;}
+  .tag-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 11px;font-size:.67rem;font-weight:500;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;}
+  .tag-btn:hover{color:var(--text);border-color:var(--accent2);}
+  .tag-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .shuffle-btn{margin-left:auto;background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 13px;font-size:.67rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all .18s;}
+  .shuffle-btn:hover{color:var(--text);border-color:var(--accent);}
+
+  .progress-wrap{position:relative;z-index:1;background:var(--surface);padding:9px 20px 8px;border-bottom:1px solid var(--border);transition:background .3s,border-color .3s;}
+  .progress-track{height:5px;background:var(--border);border-radius:3px;position:relative;cursor:pointer;transition:height .15s;}
+  .progress-track:hover,.progress-track.dragging{height:7px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .2s ease;pointer-events:none;}
+  .progress-track.dragging .progress-fill{transition:none;}
+  .progress-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;background:var(--accent);border:2.5px solid var(--card);border-radius:50%;cursor:grab;box-shadow:0 1px 6px var(--shadow);transition:left .2s ease,transform .15s;}
+  .progress-track.dragging .progress-thumb{transition:none;transform:translate(-50%,-50%) scale(1.3);cursor:grabbing;}
+  .progress-info{display:flex;justify-content:space-between;font-size:.61rem;font-family:'DM Mono',monospace;color:var(--muted);margin-top:5px;}
+
+  main{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:26px 20px 80px;}
+  .swipe-label{text-align:center;font-size:.58rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;}
+
+  /* KEY FIX: card-wrapper is now a real button-like element with cursor:pointer and no delay */
+  .card-wrapper{perspective:1100px;margin-bottom:20px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;}
+  .card-inner{position:relative;width:100%;transform-style:preserve-3d;transition:transform .46s cubic-bezier(.4,0,.2,1);border-radius:14px;will-change:transform;}
+  .card-inner.flipped{transform:rotateY(180deg);}
+
+  @keyframes exitL{to{transform:translateX(-108%) rotate(-2deg);opacity:0;}}
+  @keyframes exitR{to{transform:translateX(108%) rotate(2deg);opacity:0;}}
+  @keyframes enterR{from{transform:translateX(55%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  @keyframes enterL{from{transform:translateX(-55%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  .exit-l{animation:exitL .22s ease forwards;}
+  .exit-r{animation:exitR .22s ease forwards;}
+  .enter-r{animation:enterR .22s ease forwards;}
+  .enter-l{animation:enterL .22s ease forwards;}
+
+  .card-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;border:1.5px solid var(--border);padding:34px 30px 42px;min-height:210px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;transition:background .3s,border-color .3s,box-shadow .3s;}
+  .card-front{background:var(--card);box-shadow:0 4px 24px var(--shadow),0 1px 4px rgba(0,0,0,0.04);}
+  .card-front::after{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,var(--tag-bg) 0%,transparent 70%);border-radius:50%;pointer-events:none;}
+  .card-back{background:var(--card-back);border-color:var(--border);box-shadow:0 4px 24px var(--shadow);transform:rotateY(180deg);position:absolute;top:0;left:0;width:100%;}
+  .card-back::after{content:'';position:absolute;bottom:-60px;left:-60px;width:200px;height:200px;background:radial-gradient(circle,var(--tag-bg) 0%,transparent 70%);border-radius:50%;pointer-events:none;}
+
+  .card-meta{display:flex;align-items:center;gap:8px;margin-bottom:14px;position:relative;z-index:1;}
+  .card-num{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--accent);letter-spacing:.07em;font-weight:500;}
+  .card-dot{width:3px;height:3px;border-radius:50%;background:var(--border);}
+  .card-cat{font-size:.58rem;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-weight:600;}
+  .card-question{font-family:'Playfair Display',serif;font-size:1.18rem;line-height:1.56;font-weight:700;color:var(--text);position:relative;z-index:1;}
+  .flip-cue{position:absolute;bottom:14px;right:16px;font-size:.57rem;color:var(--muted);letter-spacing:.05em;opacity:.7;}
+
+  .ans-label{font-size:.58rem;text-transform:uppercase;letter-spacing:.13em;color:var(--accent);margin-bottom:10px;font-weight:700;position:relative;z-index:1;}
+  .card-answer{font-size:.96rem;line-height:1.68;color:var(--text);position:relative;z-index:1;}
+  .card-answer .hl{color:var(--accent);font-weight:700;}
+  .card-answer .bad{color:var(--bad);font-weight:600;}
+  .card-answer .good{color:var(--good);font-weight:600;}
+
+  .nav-row{display:flex;align-items:center;justify-content:center;gap:14px;}
+  .nav-btn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.95rem;color:var(--text);transition:all .18s;box-shadow:0 2px 8px var(--shadow);}
+  .nav-btn:hover{border-color:var(--accent);background:var(--tag-bg);transform:scale(1.08);}
+  .nav-btn:disabled{opacity:.2;cursor:default;transform:none;background:var(--card);}
+  .nav-counter{font-family:'DM Mono',monospace;font-size:.73rem;color:var(--muted);min-width:64px;text-align:center;}
+
+  .kb-hint{text-align:center;margin-top:20px;font-size:.58rem;color:var(--muted);letter-spacing:.05em;}
+  .kb-hint kbd{background:var(--tag-bg);border:1px solid var(--border);border-radius:3px;padding:2px 6px;font-family:'DM Mono',monospace;font-size:.57rem;color:var(--muted);}
+
+  .summary-overlay{display:none;position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(14px);z-index:200;align-items:center;justify-content:center;}
+  .summary-overlay.show{display:flex;}
+  .summary-box{background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:38px 32px;max-width:320px;width:90%;text-align:center;box-shadow:0 20px 60px var(--shadow);}
+  .summary-title{font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;margin-bottom:6px;color:var(--text);}
+  .summary-sub{color:var(--muted);font-size:.8rem;margin-bottom:24px;}
+  .restart-btn{background:var(--accent);border:none;border-radius:8px;padding:11px 30px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;transition:opacity .2s;}
+  .restart-btn:hover{opacity:.84;}
+
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  .card-wrapper{animation:cardIn .32s ease;}
+  @media(max-width:480px){.card-face{padding:26px 20px 38px;min-height:180px;}.card-question{font-size:1.04rem;}main{padding:18px 12px 70px;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BioHack · Plant Kingdom<span class="logo-by">/aps</span></div>
+  <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+</header>
+
+<div class="filter-bar">
+  <button class="tag-btn active" onclick="filterCards('ALL',this)">All</button>
+  <button class="tag-btn" onclick="filterCards('INTRO',this)">Intro</button>
+  <button class="tag-btn" onclick="filterCards('ALGAE',this)">Algae</button>
+  <button class="tag-btn" onclick="filterCards('CHLOROPHYCEAE',this)">Chlorophyceae</button>
+  <button class="tag-btn" onclick="filterCards('PHAEOPHYCEAE',this)">Phaeophyceae</button>
+  <button class="tag-btn" onclick="filterCards('RHODOPHYCEAE',this)">Rhodophyceae</button>
+  <button class="tag-btn" onclick="filterCards('BRYOPHYTES',this)">Bryophytes</button>
+  <button class="tag-btn" onclick="filterCards('LIVERWORTS',this)">Liverworts</button>
+  <button class="tag-btn" onclick="filterCards('MOSSES',this)">Mosses</button>
+  <button class="tag-btn" onclick="filterCards('PTERIDOPHYTES',this)">Pteridophytes</button>
+  <button class="tag-btn" onclick="filterCards('GYMNOSPERMS',this)">Gymnosperms</button>
+  <button class="tag-btn" onclick="filterCards('ANGIOSPERMS',this)">Angiosperms</button>
+  <button class="tag-btn" onclick="filterCards('LIFECYCLE',this)">Life Cycle</button>
+  <button class="shuffle-btn" onclick="shuffleCards()">⇄ Shuffle</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track" id="progressTrack">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    <div class="progress-thumb" id="progressThumb" style="left:0%"></div>
+  </div>
+  <div class="progress-info">
+    <span id="progressLabel">1 / 183</span>
+    <span id="progressPct">0%</span>
+  </div>
+</div>
+
+<main>
+  <div class="swipe-label">swipe</div>
+  <div class="card-wrapper" id="cardWrapper">
+    <div class="card-inner" id="cardInner">
+      <div class="card-face card-front">
+        <div class="card-meta">
+          <span class="card-num" id="cardNum">Q.1</span>
+          <span class="card-dot"></span>
+          <span class="card-cat" id="cardCategory">—</span>
+        </div>
+        <div class="card-question" id="cardQuestion">Loading…</div>
+        <div class="flip-cue">tap to flip</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="ans-label">Answer</div>
+        <div class="card-answer" id="cardAnswer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn" onclick="prevCard()">←</button>
+    <span class="nav-counter" id="navCounter">1 / 183</span>
+    <button class="nav-btn" onclick="nextCard()">→</button>
+  </div>
+  <div class="kb-hint"><kbd>Space</kbd> flip &nbsp;·&nbsp; <kbd>←</kbd><kbd>→</kbd> navigate</div>
+</main>
+
+<div class="summary-overlay" id="summaryOverlay">
+  <div class="summary-box">
+    <div class="summary-title">Done ✓</div>
+    <div class="summary-sub" id="summaryTotal">Reviewed all cards.</div>
+    <button class="restart-btn" onclick="restartSession()">Restart</button>
+  </div>
+</div>
+
+<script>
+const ALL_CARDS = [
+  // INTRODUCTION
+  {cat:'INTRO', q:'Whittaker proposed 5 kingdom classification in year _____.', a:'<span class="highlight">1969</span>'},
+  {cat:'INTRO', q:'Earlier systems of classification used only _____ characters such as _____, _____, _____ etc.', a:'<span class="highlight">Gross superficial morphological</span> characters such as habit, color, number and shape of leaves.'},
+  {cat:'INTRO', q:'Earlier system was based mainly on _____ or on _____ given by Linnaeus.', a:'Based on <span class="highlight">vegetative characters</span> or on <span class="highlight">androecium structure</span> given by Linnaeus.'},
+  {cat:'INTRO', q:'The earlier system given by Linnaeus was natural or artificial — and why?', a:'<span class="highlight">Artificial</span> — they separated closely related species and were based on few morphological characters.'},
+  {cat:'INTRO', q:'Artificial system gave equal weightage to _____ and _____.', a:'<span class="highlight">Vegetative</span> and <span class="highlight">sexual characteristics</span>'},
+  {cat:'INTRO', q:'Sexual characters are more easily influenced by environment than vegetative characteristics — True or False?', a:'<span class="highlight">False</span>'},
+  {cat:'INTRO', q:'Natural system also considers 4 internal features. What are they?', a:'<span class="highlight">Ultrastructure, anatomy, embryology</span> and <span class="highlight">phytochemistry</span>'},
+  {cat:'INTRO', q:'Natural classification was given by _____ and _____.', a:'<span class="highlight">George Bentham</span> and <span class="highlight">Joseph Dalton Hooker</span>'},
+  {cat:'INTRO', q:'Natural system was based on _____ among organisms.', a:'<span class="highlight">Natural affinities</span>'},
+  {cat:'INTRO', q:'At present, the natural system of classification is accepted — True or False?', a:'<span class="highlight">False</span> — phylogenetic classification is now accepted.'},
+  {cat:'INTRO', q:'Classification based on evolutionary relationship is called _____.', a:'<span class="highlight">Phylogenetic classification</span>'},
+  {cat:'INTRO', q:'_____ taxonomy is carried out using computers.', a:'<span class="highlight">Numerical</span> taxonomy'},
+  {cat:'INTRO', q:'Hundreds of characters can be considered at the same time in _____.', a:'<span class="highlight">Numerical taxonomy</span>'},
+  {cat:'INTRO', q:'Cytotaxonomy is based on (3 things):', a:'<span class="highlight">Chromosome number, structure and behaviour</span>'},
+  {cat:'INTRO', q:'_____ uses chemical constituents of plants to resolve confusion.', a:'<span class="highlight">Chemotaxonomy</span>'},
+
+  // ALGAE
+  {cat:'ALGAE', q:'Algae are _____ in structure.', a:'<span class="highlight">Autotrophic</span>'},
+  {cat:'ALGAE', q:'Algae are not found in marine environment — True or False?', a:'<span class="highlight">False</span> — algae are found in marine environments too.'},
+  {cat:'ALGAE', q:'Give an example of an animal that associates with algae.', a:'<span class="highlight">Sloth bear</span>'},
+  {cat:'ALGAE', q:'Give 1 example of colonial form of algae.', a:'<span class="highlight">Volvox</span>'},
+  {cat:'ALGAE', q:'Give 2 examples of filamentous form of algae.', a:'<span class="highlight">Ulothrix</span> and <span class="highlight">Spirogyra</span>'},
+  {cat:'ALGAE', q:'Give 1 example of marine form of algae.', a:'<span class="highlight">Kelp</span>'},
+  {cat:'ALGAE', q:'Algae don\'t reproduce by sexual method — True or False?', a:'<span class="highlight">False</span> — algae do reproduce sexually.'},
+  {cat:'ALGAE', q:'Vegetative reproduction in algae is by _____.', a:'<span class="highlight">Fragmentation</span>'},
+  {cat:'ALGAE', q:'Most common asexual spore of algae is _____.', a:'<span class="highlight">Zoospore</span>'},
+  {cat:'ALGAE', q:'Zoospores are ciliated — True or False?', a:'<span class="highlight">False</span> — zoospores are flagellated, not ciliated.'},
+  {cat:'ALGAE', q:'Flagellated isogametes for sexual reproduction are found in (1 example):', a:'<span class="highlight">Ulothrix</span>'},
+  {cat:'ALGAE', q:'Non-flagellated isogametes are found in (1 example):', a:'<span class="highlight">Spirogyra</span>'},
+  {cat:'ALGAE', q:'Give an example of anisogamous condition in algae.', a:'<span class="highlight">Udorina</span>'},
+  {cat:'ALGAE', q:'Give 2 examples of oogamous condition in algae.', a:'<span class="highlight">Volvox</span> and <span class="highlight">Fucus</span>'},
+  {cat:'ALGAE', q:'At least _____% of total CO₂ on earth is fixed by algae.', a:'<span class="highlight">50%</span>'},
+  {cat:'ALGAE', q:'Algae increase the level of dissolved oxygen in surroundings — True or False?', a:'<span class="highlight">False</span> — they DO increase dissolved oxygen; they do NOT increase BOD.'},
+  {cat:'ALGAE', q:'Algae produce energy-rich compounds — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'ALGAE', q:'How many species of marine algae are used as food? Give 3 examples.', a:'<span class="highlight">70</span> species. Examples: <span class="highlight">Porphyra, Laminaria, Sargassum</span>'},
+  {cat:'ALGAE', q:'Certain marine brown and red algae produce _____ (water-holding substance). E.g., _____ and _____.', a:'Marine <span class="highlight">brown and red</span> algae produce <span class="highlight">algin and carrageen</span>'},
+  {cat:'ALGAE', q:'Algin and carrageen are produced by _____ and _____ algae respectively.', a:'<span class="highlight">Brown</span> and <span class="highlight">red</span> algae'},
+  {cat:'ALGAE', q:'Agar is obtained from _____ and _____, used to grow _____ and in preparation of _____ and _____.', a:'Obtained from <span class="highlight">Gelidium and Gracillaria</span>; used to grow <span class="highlight">microbes</span>; in preparation of <span class="highlight">ice creams and jellies</span>'},
+  {cat:'ALGAE', q:'Chlorella is multicellular — True or False?', a:'<span class="highlight">False</span> — Chlorella is unicellular.'},
+  {cat:'ALGAE', q:'Chlorella is rich in _____, used by space travelers.', a:'<span class="highlight">Protein</span>'},
+
+  // CHLOROPHYCEAE
+  {cat:'CHLOROPHYCEAE', q:'Chlorophyceae are commonly called _____.', a:'<span class="highlight">Green algae</span>'},
+  {cat:'CHLOROPHYCEAE', q:'Plant body in Chlorophyceae may be of 3 forms. Name them.', a:'<span class="highlight">Unicellular, colonial or filamentous</span>'},
+  {cat:'CHLOROPHYCEAE', q:'Which 2 pigments are dominant in Chlorophyceae?', a:'<span class="highlight">Chlorophyll a and b</span>'},
+  {cat:'CHLOROPHYCEAE', q:'Chloroplast in green algae can\'t be ribbon-shaped — True or False?', a:'<span class="highlight">False</span> — chloroplast CAN be ribbon-shaped.'},
+  {cat:'CHLOROPHYCEAE', q:'Name the 5 shapes of chloroplast in green algae.', a:'<span class="highlight">Discoid, plate-like, reticulate, cup-shaped, spiral</span> and ribbon-shaped'},
+  {cat:'CHLOROPHYCEAE', q:'Storage body located in chloroplasts of green algae is called _____.', a:'<span class="highlight">Pyrenoids</span>'},
+  {cat:'CHLOROPHYCEAE', q:'Pyrenoids don\'t contain protein — True or False?', a:'<span class="highlight">False</span> — pyrenoids contain protein along with starch.'},
+  {cat:'CHLOROPHYCEAE', q:'Green algae cell wall is made of inner layer of _____ and outer layer of _____.', a:'Inner: <span class="highlight">Cellulose</span>, Outer: <span class="highlight">Pectose</span>'},
+  {cat:'CHLOROPHYCEAE', q:'Vegetative reproduction in green algae takes place by _____ or _____.', a:'<span class="highlight">Fragmentation</span> or formation of different types of spores.'},
+  {cat:'CHLOROPHYCEAE', q:'Asexual reproduction in green algae takes place by non-flagellated spores — True or False?', a:'<span class="highlight">False</span> — asexual reproduction occurs by flagellated zoospores.'},
+  {cat:'CHLOROPHYCEAE', q:'Green algae are only isogamous and anisogamous — True or False?', a:'<span class="highlight">False</span> — they can also be oogamous (e.g., Volvox, Chara).'},
+  {cat:'CHLOROPHYCEAE', q:'Give 5 examples of Chlorophyceae.', a:'<span class="highlight">Chlamydomonas, Volvox, Ulothrix, Spirogyra, Chara</span>'},
+
+  // PHAEOPHYCEAE
+  {cat:'PHAEOPHYCEAE', q:'Phaeophyceae are found particularly in marine habitat — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Give 1 example of filamentous form in Phaeophyceae.', a:'<span class="highlight">Ectocarpus</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Profusely branched forms are called _____ and may reach height of _____ m.', a:'<span class="highlight">Kelps</span>, may reach <span class="highlight">100 m</span> height.'},
+  {cat:'PHAEOPHYCEAE', q:'Name the 4 pigments present in Phaeophyceae (brown algae).', a:'<span class="highlight">Chlorophyll a, Chlorophyll c, Carotenoids, Xanthophyll (Fucoxanthin)</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Brown algae can be olive green — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Colour of brown algae varies from olive green to brown depending on amount of _____, which is a type of _____ pigment.', a:'<span class="highlight">Fucoxanthin</span> — a type of <span class="highlight">xanthophyll</span> pigment.'},
+  {cat:'PHAEOPHYCEAE', q:'Food in brown algae is stored in the form of _____ or _____.', a:'<span class="highlight">Laminarin</span> or <span class="highlight">mannitol</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Vegetative cells of brown algae have a _____ wall covered from outside by _____.', a:'<span class="highlight">Cellulosic</span> wall covered by <span class="highlight">algin</span>'},
+  {cat:'PHAEOPHYCEAE', q:'The plant body of brown algae is attached to substratum by _____ and has a stalk called _____.', a:'Attached by <span class="highlight">holdfast</span>; stalk called <span class="highlight">stipe</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Leaf-like photosynthetic organ in brown algae is called _____.', a:'<span class="highlight">Frond</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Vegetative reproduction in brown algae is by _____.', a:'<span class="highlight">Fragmentation</span>'},
+  {cat:'PHAEOPHYCEAE', q:'Asexual reproduction in brown algae is by uni/biflagellate zoospores — which are _____ shaped.', a:'<span class="highlight">Biflagellate</span> zoospores, <span class="highlight">pear (pyriform)</span> shaped.'},
+  {cat:'PHAEOPHYCEAE', q:'In brown algae zoospores, how many flagella — equal/unequal and medially/laterally attached?', a:'<span class="highlight">Two, unequal, laterally</span> attached flagella.'},
+  {cat:'PHAEOPHYCEAE', q:'Gametes in Phaeophyceae are _____ shaped and bear _____ flagella, attached _____.', a:'<span class="highlight">Pyriform</span> shaped, bear <span class="highlight">one</span> flagella, <span class="highlight">laterally</span> attached.'},
+  {cat:'PHAEOPHYCEAE', q:'Give 5 examples of Phaeophyceae.', a:'<span class="highlight">Ectocarpus, Dictyota, Laminaria, Sargassum, Fucus</span>'},
+
+  // RHODOPHYCEAE
+  {cat:'RHODOPHYCEAE', q:'Red algae are red due to presence of pigment _____.', a:'<span class="highlight">R-phycoerythrin</span>'},
+  {cat:'RHODOPHYCEAE', q:'Majority of Rhodophyceae are freshwater — True or False?', a:'<span class="highlight">False</span> — majority are marine (salt water).'},
+  {cat:'RHODOPHYCEAE', q:'Red algae are found mostly at great depths of oceans and not at lighted areas — True or False?', a:'<span class="highlight">False</span> — they can be found at lighted areas too.'},
+  {cat:'RHODOPHYCEAE', q:'Food in red algae is stored as _____, which is similar to _____ and _____ in structure.', a:'<span class="highlight">Floridean starch</span>, similar to <span class="highlight">amylopectin and glycogen</span> in structure.'},
+  {cat:'RHODOPHYCEAE', q:'Vegetative reproduction in red algae is by _____.', a:'<span class="highlight">Fragmentation</span>'},
+  {cat:'RHODOPHYCEAE', q:'Red algae reproduce asexually by biflagellate zoospores — True or False?', a:'<span class="highlight">False</span> — red algae have NO flagellated cells at all.'},
+  {cat:'RHODOPHYCEAE', q:'Sexual reproduction in red algae is by non-motile gametes — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'RHODOPHYCEAE', q:'In _____, there are complex post-fertilisation events.', a:'<span class="highlight">Sexual reproduction</span> in red algae has complex post-fertilisation events.'},
+  {cat:'RHODOPHYCEAE', q:'Sexual reproduction in red algae may be isogamous, anisogamous or oogamous — True or False?', a:'<span class="highlight">False</span> — it is only oogamous in red algae.'},
+  {cat:'RHODOPHYCEAE', q:'Give 4 examples of Rhodophyceae.', a:'<span class="highlight">Polysiphonia, Porphyra, Gracillaria, Gelidium</span>'},
+
+  // BRYOPHYTES
+  {cat:'BRYOPHYTES', q:'Bryophytes are called _____ of the plant kingdom.', a:'<span class="highlight">Amphibians</span>'},
+  {cat:'BRYOPHYTES', q:'Bryophytes are dependent on _____ for sexual reproduction.', a:'<span class="highlight">Water</span>'},
+  {cat:'BRYOPHYTES', q:'Bryophytes usually occur in well-lit areas — True or False?', a:'<span class="highlight">False</span> — they occur in moist, shaded areas.'},
+  {cat:'BRYOPHYTES', q:'Bryophytes play an important role in _____ on bare rocks/soils.', a:'<span class="highlight">Plant succession</span>'},
+  {cat:'BRYOPHYTES', q:'Bryophytes are attached to substratum by _____.', a:'<span class="highlight">Rhizoids</span>'},
+  {cat:'BRYOPHYTES', q:'Rhizoids may be unicellular or multicellular — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'BRYOPHYTES', q:'Bryophytes have true root, stem and leaves — True or False?', a:'<span class="highlight">False</span> — they lack true roots, stems and leaves.'},
+  {cat:'BRYOPHYTES', q:'The main plant body of bryophytes is called _____.', a:'<span class="highlight">Gametophyte</span>'},
+  {cat:'BRYOPHYTES', q:'The male sex organ of bryophytes is called _____ and produces _____ antherozoids.', a:'<span class="highlight">Antheridium</span> — produces <span class="highlight">biflagellate</span> antherozoids.'},
+  {cat:'BRYOPHYTES', q:'The female sex organ is _____ shaped and is called _____.', a:'<span class="highlight">Flask</span> shaped and is called <span class="highlight">archegonium</span>.'},
+  {cat:'BRYOPHYTES', q:'Bryophytes are of great economic importance — True or False?', a:'<span class="highlight">False</span> — they are of great ECOLOGICAL importance.'},
+  {cat:'BRYOPHYTES', q:'Peat is provided by _____, which is a moss/liverwort?', a:'<span class="highlight">Sphagnum</span> — it is a <span class="highlight">moss</span>.'},
+  {cat:'BRYOPHYTES', q:'Peat is used for trans-shipment of non-living materials — True or False?', a:'<span class="highlight">False</span> — peat is used for trans-shipment of <span class="warning">living</span> materials because of their capacity to hold water.'},
+  {cat:'BRYOPHYTES', q:'First organisms to colonise rocks are _____ and _____.', a:'<span class="highlight">Mosses</span> and <span class="highlight">lichens</span>'},
+  {cat:'BRYOPHYTES', q:'Bryophytes are of great ecological importance — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'BRYOPHYTES', q:'Mosses prevent soil erosion — True or False?', a:'<span class="highlight">True</span>'},
+
+  // LIVERWORTS
+  {cat:'LIVERWORTS', q:'Plant body of liverwort is _____ structure.', a:'<span class="highlight">Thalloid</span>'},
+  {cat:'LIVERWORTS', q:'The thallus of liverwort is dorsiventral or isobilateral?', a:'<span class="highlight">Dorsiventral</span>'},
+  {cat:'LIVERWORTS', q:'Asexual reproduction in liverworts takes place by _____ or by specialised structure called _____.', a:'By <span class="highlight">fragmentation</span> or by specialised structure called <span class="highlight">gemmae</span>.'},
+  {cat:'LIVERWORTS', q:'Gemmae are _____ (colour), _____ (cell type), _____ (sexual/asexual) buds which develop in small receptacles called _____.', a:'<span class="highlight">Green, multicellular, asexual</span> buds developing in <span class="highlight">gemmae cups</span>.'},
+  {cat:'LIVERWORTS', q:'The sporophyte of liverworts is differentiated into 3 parts. Name them.', a:'<span class="highlight">Foot, seta, capsule</span>'},
+  {cat:'LIVERWORTS', q:'Spores are produced in the _____ of the liverwort sporophyte.', a:'<span class="highlight">Capsule</span>'},
+
+  // MOSSES
+  {cat:'MOSSES', q:'Gametophyte of mosses consists of two stages — first is _____ and second is _____.', a:'First: <span class="highlight">Protonema</span> stage; Second: <span class="highlight">Leafy stage</span>'},
+  {cat:'MOSSES', q:'Name 4 features of the protonema stage in mosses.', a:'<span class="highlight">Creeping, green, branched</span> and frequently <span class="highlight">filamentous</span>'},
+  {cat:'MOSSES', q:'Leafy stage develops from primary/secondary protonema as a medial/lateral bud.', a:'From <span class="highlight">secondary</span> protonema as a <span class="highlight">lateral</span> bud.'},
+  {cat:'MOSSES', q:'Leafy stage of mosses has _____ arranged leaves.', a:'<span class="highlight">Spirally</span> arranged leaves.'},
+  {cat:'MOSSES', q:'Mosses are attached to soil through _____ and _____ rhizoids.', a:'<span class="highlight">Multicellular, branched</span> rhizoids.'},
+  {cat:'MOSSES', q:'Protonema stage bears sex organs — True or False?', a:'<span class="highlight">False</span> — sex organs are borne on the leafy stage.'},
+  {cat:'MOSSES', q:'Vegetative reproduction in mosses is by _____ and _____.', a:'<span class="highlight">Fragmentation</span> and <span class="highlight">budding</span>'},
+  {cat:'MOSSES', q:'Antheridia and archegonia are produced at the base of the leafy shoot — True or False?', a:'<span class="highlight">False</span> — they are produced at the APEX of the leafy shoot.'},
+  {cat:'MOSSES', q:'The sporophyte in liverworts is more elaborate than in moss — True or False?', a:'<span class="highlight">False</span> — moss sporophyte is more elaborate than liverworts.'},
+  {cat:'MOSSES', q:'_____ have an elaborate mechanism of spore dispersal.', a:'<span class="highlight">Mosses</span>'},
+  {cat:'MOSSES', q:'Give 3 examples of mosses.', a:'<span class="highlight">Funaria, Polytrichum</span> and <span class="highlight">Sphagnum</span>'},
+
+  // PTERIDOPHYTES
+  {cat:'PTERIDOPHYTES', q:'Pteridophyta includes _____ and _____.', a:'<span class="highlight">Horsetails</span> and <span class="highlight">ferns</span>'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes are used for medicinal purpose — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes are used as soil binders — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PTERIDOPHYTES', q:'First terrestrial plants to possess vascular bundles is _____.', a:'<span class="highlight">Pteridophyta</span>'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes flourish in well-lighted conditions — True or False?', a:'<span class="highlight">False</span> — they prefer moist, shady places.'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes have true root, stem and leaves — True or False?', a:'<span class="highlight">False</span> — they have root-like, stem-like and leaf-like structures, but TRUE roots, stems and leaves are debated.'},
+  {cat:'PTERIDOPHYTES', q:'Give an example of a species possessing microphylls.', a:'<span class="highlight">Selaginella</span>'},
+  {cat:'PTERIDOPHYTES', q:'Give an example of a species possessing macrophylls.', a:'<span class="highlight">Ferns</span>'},
+  {cat:'PTERIDOPHYTES', q:'Leaf-like appendages in pteridophytes are called _____.', a:'<span class="highlight">Sporophylls</span>'},
+  {cat:'PTERIDOPHYTES', q:'Strobili (also called _____) are present in which 2 organisms?', a:'Also called <span class="highlight">cones</span>; present in <span class="highlight">Selaginella</span> and <span class="highlight">Equisetum</span>'},
+  {cat:'PTERIDOPHYTES', q:'Spores give rise to _____ (conspicuous/inconspicuous), _____ (unicellular/multicellular), thalloid gametophyte called _____.', a:'<span class="highlight">Inconspicuous, multicellular</span>, thalloid gametophyte called <span class="highlight">prothallus</span>'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes need _____ for fertilisation, hence they are restricted to narrow geographical regions. (NEET)', a:'<span class="highlight">Water</span>'},
+  {cat:'PTERIDOPHYTES', q:'Pteridophytes have antheridia and archegonia — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PTERIDOPHYTES', q:'Give 3 examples of heterosporous pteridophytes.', a:'<span class="highlight">Selaginella, Marselia, Salvinia</span> (Mnemonic: SMS)'},
+  {cat:'PTERIDOPHYTES', q:'The female gametophyte is retained on the parent sporophyte for variable periods — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'PTERIDOPHYTES', q:'The development of zygote to young embryos takes place in _____ (NEET)', a:'<span class="highlight">Female gametophyte</span>'},
+  {cat:'PTERIDOPHYTES', q:'This event (zygote → embryo inside female gametophyte) is a precursor of _____ (NEET)', a:'<span class="highlight">Seed habitat</span>'},
+  {cat:'PTERIDOPHYTES', q:'Name the 4 classes of Pteridophyta and their examples.', a:'Psilopsida (Psilotum), Lycopsida (Selaginella, Lycopodium), Sphenopsida (Equisetum), Pteropsida (Dryopteris, Pteris, Adiantum)'},
+
+  // GYMNOSPERMS
+  {cat:'GYMNOSPERMS', q:'"Gymnosperms" means _____.', a:'<span class="highlight">Naked plant</span> (naked seeds — gymnos = naked, sperma = seed)'},
+  {cat:'GYMNOSPERMS', q:'Ovules in gymnosperms are not enclosed in a _____.', a:'<span class="highlight">Ovary wall</span>'},
+  {cat:'GYMNOSPERMS', q:'In gymnosperms, ovules remain exposed even after fertilisation — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'GYMNOSPERMS', q:'_____ is also called the giant redwood tree. (NEET)', a:'<span class="highlight">Sequoia</span>'},
+  {cat:'GYMNOSPERMS', q:'Gymnosperms generally have _____ roots.', a:'<span class="highlight">Tap roots</span>'},
+  {cat:'GYMNOSPERMS', q:'Mycorrhiza is found in _____.', a:'<span class="highlight">Pinus</span>'},
+  {cat:'GYMNOSPERMS', q:'In Cycas, _____ roots are found in association with _____ (NEET)', a:'<span class="highlight">Colloroid (coralloid)</span> roots in association with <span class="highlight">cyanobacteria</span>'},
+  {cat:'GYMNOSPERMS', q:'Give 1 example of unbranched stem in gymnosperms.', a:'<span class="highlight">Cycas</span>'},
+  {cat:'GYMNOSPERMS', q:'Give 2 examples of branched stem in gymnosperms.', a:'<span class="highlight">Pinus</span> and <span class="highlight">Cedrus</span>'},
+  {cat:'GYMNOSPERMS', q:'In Cycas, _____ types of leaves persist for few years. (NEET)', a:'<span class="highlight">Pinnate</span> types of leaves persist for few years.'},
+  {cat:'GYMNOSPERMS', q:'Leaves of gymnosperms are well adapted to withstand extreme temperature, humidity and wind — True or False? (NEET)', a:'<span class="highlight">True</span>'},
+  {cat:'GYMNOSPERMS', q:'In conifers, needle-like leaves are present — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'GYMNOSPERMS', q:'Water loss in gymnosperms is further prevented by _____ and _____.', a:'<span class="highlight">Thick cuticle</span> and <span class="highlight">sunken stomata</span>'},
+  {cat:'GYMNOSPERMS', q:'Gymnosperms are both heterosporous and homosporous — True or False? (NEET)', a:'<span class="highlight">False</span> — gymnosperms are <span class="warning">only heterosporous</span>.'},
+  {cat:'GYMNOSPERMS', q:'Sporophylls in gymnosperms are arranged spirally — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'GYMNOSPERMS', q:'Sporophylls form _____ or _____, _____.', a:'<span class="highlight">Cones or strobili or lax</span>'},
+  {cat:'GYMNOSPERMS', q:'Male strobili is also called _____ and bears _____ and _____.', a:'Called <span class="highlight">microsporangiate strobilus</span>; bears <span class="highlight">microsporophylls</span> and <span class="highlight">microsporangia</span>'},
+  {cat:'GYMNOSPERMS', q:'Megasporangia are also called _____.', a:'<span class="highlight">Ovules</span>'},
+  {cat:'GYMNOSPERMS', q:'Female strobili are also called _____.', a:'<span class="highlight">Macrosporangiate strobilus</span>'},
+  {cat:'GYMNOSPERMS', q:'Pinus is monoecious — True or False? (NEET)', a:'<span class="highlight">True</span> — Pinus is monoecious (both male and female cones on same plant).'},
+  {cat:'GYMNOSPERMS', q:'Cycas is monoecious — True or False? (NEET)', a:'<span class="highlight">False</span> — Cycas is <span class="warning">dioecious</span> (male and female on different plants).'},
+  {cat:'GYMNOSPERMS', q:'MMC is differentiated from _____.', a:'<span class="highlight">Nucellus</span>'},
+  {cat:'GYMNOSPERMS', q:'Nucellus + Envelope which protects it = ?', a:'<span class="highlight">Ovule</span>'},
+  {cat:'GYMNOSPERMS', q:'MMC divides mitotically or meiotically?', a:'<span class="highlight">Meiotically</span>'},
+  {cat:'GYMNOSPERMS', q:'Ovules are borne on _____.', a:'<span class="highlight">Megasporophylls</span>'},
+  {cat:'GYMNOSPERMS', q:'Female gametophyte is retained within megasporangium — True or False?', a:'<span class="highlight">True</span>'},
+  {cat:'GYMNOSPERMS', q:'In _____, male and female gametophytes don\'t have independent existence.', a:'<span class="highlight">Gymnosperms</span>'},
+
+  // ANGIOSPERMS
+  {cat:'ANGIOSPERMS', q:'Smallest plant in the world is _____.', a:'<span class="highlight">Wolfia</span>'},
+  {cat:'ANGIOSPERMS', q:'Largest plant in the world is _____.', a:'<span class="highlight">Sequoia</span>'},
+  {cat:'ANGIOSPERMS', q:'Largest angiosperm is _____.', a:'<span class="highlight">Eucalyptus</span>'},
+  {cat:'ANGIOSPERMS', q:'Stamen consists of two parts. Name them.', a:'<span class="highlight">Anther</span> and <span class="highlight">filament</span>'},
+  {cat:'ANGIOSPERMS', q:'Tetra or pentamerous flowers are found in _____.', a:'<span class="highlight">Dicots</span>'},
+  {cat:'ANGIOSPERMS', q:'Female sex organ in a flower is _____.', a:'<span class="highlight">Pistil</span>'},
+  {cat:'ANGIOSPERMS', q:'Pistil is divided into (3 parts):', a:'<span class="highlight">Stigma, style</span> and <span class="highlight">ovary</span>'},
+  {cat:'ANGIOSPERMS', q:'Which event is unique to angiosperms?', a:'<span class="highlight">Double fertilisation</span>'},
+
+  // LIFE CYCLE
+  {cat:'LIFECYCLE', q:'Give 3 examples of haplontic life cycle.', a:'<span class="highlight">Volvox, Spirogyra</span> and some species of <span class="highlight">Chlamydomonas</span>'},
+  {cat:'LIFECYCLE', q:'Give 3 examples of diplontic life cycle.', a:'<span class="highlight">Fucus, Angiosperms</span> and <span class="highlight">Gymnosperms</span>'},
+  {cat:'LIFECYCLE', q:'Give 5 examples of haplo-diplontic life cycle.', a:'<span class="highlight">Ectocarpus, Polysiphonia, Kelps, Pteridophytes</span> and <span class="highlight">Bryophytes</span>'},
+];
+
+
+let deck=[...ALL_CARDS], current=0, flipped=false, animating=false;
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('themeBtn').textContent=dark?'🌙':'☀️';
+}
+
+function filterCards(cat,btn){
+  document.querySelectorAll('.tag-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  deck=cat==='ALL'?[...ALL_CARDS]:ALL_CARDS.filter(c=>c.cat===cat);
+  current=0; renderCard();
+}
+function shuffleCards(){
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  current=0; renderCard();
+}
+
+function renderCard(){
+  if(!deck.length)return;
+  const card=deck[current];
+  flipped=false;
+  document.getElementById('cardInner').classList.remove('flipped');
+  const origIdx=ALL_CARDS.indexOf(card)+1;
+  document.getElementById('cardNum').textContent='Q.'+origIdx;
+  document.getElementById('cardCategory').textContent=card.cat.replace(/_/g,' ');
+  document.getElementById('cardQuestion').innerHTML=card.q;
+  document.getElementById('cardAnswer').innerHTML=card.a;
+  updateNav(); updateProgress();
+}
+
+function flipCard(){
+  flipped=!flipped;
+  document.getElementById('cardInner').classList.toggle('flipped',flipped);
+}
+
+function animateNav(dir,action){
+  if(animating)return; animating=true;
+  const inner=document.getElementById('cardInner');
+  const exitCls=dir==='next'?'exit-l':'exit-r';
+  const enterCls=dir==='next'?'enter-r':'enter-l';
+  inner.style.pointerEvents='none';
+  inner.classList.add(exitCls);
+  setTimeout(()=>{
+    inner.classList.remove(exitCls,'flipped');
+    action();
+    inner.classList.add(enterCls);
+    setTimeout(()=>{inner.classList.remove(enterCls);inner.style.pointerEvents='';animating=false;},220);
+  },210);
+}
+function nextCard(){
+  if(current<deck.length-1) animateNav('next',()=>{current++;renderCard();});
+  else showSummary();
+}
+function prevCard(){
+  if(current>0) animateNav('prev',()=>{current--;renderCard();});
+}
+
+function updateNav(){
+  document.getElementById('navCounter').textContent=(current+1)+' / '+deck.length;
+  document.getElementById('prevBtn').disabled=current===0;
+}
+function updateProgress(){
+  const pct=deck.length<=1?100:Math.round((current/(deck.length-1))*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressThumb').style.left=pct+'%';
+  document.getElementById('progressLabel').textContent=(current+1)+' / '+deck.length;
+  document.getElementById('progressPct').textContent=pct+'%';
+}
+function showSummary(){
+  document.getElementById('summaryTotal').textContent='Reviewed '+deck.length+' cards';
+  document.getElementById('summaryOverlay').classList.add('show');
+}
+function restartSession(){
+  document.getElementById('summaryOverlay').classList.remove('show');
+  current=0; renderCard();
+}
+
+/* Draggable progress bar */
+(function(){
+  const track=document.getElementById('progressTrack');
+  const fill=document.getElementById('progressFill');
+  const thumb=document.getElementById('progressThumb');
+  let dragging=false;
+  function applyPct(clientX){
+    const r=track.getBoundingClientRect();
+    const pct=Math.max(0,Math.min(1,(clientX-r.left)/r.width));
+    const idx=Math.round(pct*(deck.length-1));
+    const p=Math.round(pct*100);
+    fill.style.width=p+'%'; thumb.style.left=p+'%';
+    document.getElementById('progressPct').textContent=p+'%';
+    if(idx!==current){
+      current=idx; flipped=false;
+      document.getElementById('cardInner').classList.remove('flipped');
+      const card=deck[current];
+      document.getElementById('cardNum').textContent='Q.'+(ALL_CARDS.indexOf(card)+1);
+      document.getElementById('cardCategory').textContent=card.cat.replace(/_/g,' ');
+      document.getElementById('cardQuestion').innerHTML=card.q;
+      document.getElementById('cardAnswer').innerHTML=card.a;
+      document.getElementById('navCounter').textContent=(current+1)+' / '+deck.length;
+      document.getElementById('prevBtn').disabled=current===0;
+      document.getElementById('progressLabel').textContent=(current+1)+' / '+deck.length;
+    }
+  }
+  function start(x){dragging=true;track.classList.add('dragging');applyPct(x);}
+  function move(x){if(dragging)applyPct(x);}
+  function end(){if(dragging){dragging=false;track.classList.remove('dragging');}}
+  track.addEventListener('mousedown',e=>{e.preventDefault();start(e.clientX);});
+  window.addEventListener('mousemove',e=>{move(e.clientX);});
+  window.addEventListener('mouseup',end);
+  track.addEventListener('touchstart',e=>{start(e.touches[0].clientX);},{passive:true});
+  window.addEventListener('touchmove',e=>{if(dragging){e.preventDefault();move(e.touches[0].clientX);}},{passive:false});
+  window.addEventListener('touchend',end);
+})();
+
+/* ── TAP TO FLIP + SWIPE ─────────────────────────────────────────────────────
+   Root cause of "hold to flip": mixing touchstart/click causes 300ms delay.
+   Fix: use ONLY touchend for touch devices. For mouse, use click.
+   We detect touch capability and route accordingly.
+─────────────────────────────────────────────────────────────────────────── */
+(function(){
+  const wrapper=document.getElementById('cardWrapper');
+  let touchStartX=0, touchStartY=0, hasMoved=false;
+  let isTouch=false;
+
+  wrapper.addEventListener('touchstart',e=>{
+    isTouch=true;
+    touchStartX=e.changedTouches[0].clientX;
+    touchStartY=e.changedTouches[0].clientY;
+    hasMoved=false;
+  },{passive:true});
+
+  wrapper.addEventListener('touchmove',e=>{
+    const dx=Math.abs(e.changedTouches[0].clientX-touchStartX);
+    const dy=Math.abs(e.changedTouches[0].clientY-touchStartY);
+    if(dx>6||dy>6) hasMoved=true;
+  },{passive:true});
+
+  wrapper.addEventListener('touchend',e=>{
+    e.preventDefault(); /* stops the ghost click that fires 300ms later */
+    const dx=e.changedTouches[0].clientX-touchStartX;
+    const dy=Math.abs(e.changedTouches[0].clientY-touchStartY);
+    if(!hasMoved){
+      /* clean tap — flip immediately */
+      flipCard();
+    } else if(Math.abs(dx)>36&&dy<80){
+      /* horizontal swipe */
+      if(dx<0) nextCard(); else prevCard();
+    }
+  },{passive:false}); /* must NOT be passive so e.preventDefault() works */
+
+  /* Mouse users: plain click (no touch involved) */
+  let mouseDownX=0;
+  wrapper.addEventListener('mousedown',e=>{mouseDownX=e.clientX;});
+  wrapper.addEventListener('click',e=>{
+    if(isTouch) return; /* touch already handled via touchend */
+    if(Math.abs(e.clientX-mouseDownX)<10) flipCard();
+  });
+})();
+
+document.addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();flipCard();}
+  if(e.key==='ArrowRight')nextCard();
+  if(e.key==='ArrowLeft')prevCard();
+});
+
+renderCard();
+
+</script>
+</body>
+</html>

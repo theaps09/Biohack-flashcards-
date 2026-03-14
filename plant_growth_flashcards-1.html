@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Growth and Development – BioHack</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#faf5ff;--surface:#f3e8ff;--card:#ffffff;--border:#ddd6fe;
+    --accent:#7c3aed;--accent2:#9333ea;--text:#1a0505;--muted:#7c6a9a;
+    --tag-bg:#f5f3ff;--hbg:rgba(245,243,255,0.96);--card-back:#faf5ff;
+    --shadow:rgba(124,58,237,0.10);--grid:rgba(124,58,237,0.05);
+    --overlay:rgba(237,233,254,0.65);
+    --bad:#b83232;--good:#1a7a3a;
+    --hack-color:#7c3aed;
+  }
+  [data-theme="dark"] {
+    --bg:#0d0a1a;--surface:#150e2a;--card:#1a1030;--border:#2e1f4a;
+    --accent:#c084fc;--accent2:#a855f7;--text:#ffe8e8;--muted:#7c6a9a;
+    --tag-bg:#150e2a;--hbg:rgba(13,10,26,0.96);--card-back:#150e2a;
+    --shadow:rgba(0,0,0,0.50);--grid:rgba(255,107,107,0.04);
+    --overlay:rgba(10,5,25,0.82);
+    --bad:#e05a5a;--good:#5acd80;
+    --hack-color:#c084fc;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s;}
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,58,237,0.13) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(147,51,234,0.10) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 60% 30%, rgba(167,139,250,0.07) 0%, transparent 50%),
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:100% 100%,100% 100%,100% 100%,44px 44px,44px 44px;
+  }
+  [data-theme="dark"] body::before{
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(192,132,252,0.09) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(192,132,252,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 50% 50%, rgba(124,58,237,0.05) 0%, transparent 50%),
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:100% 100%,100% 100%,100% 100%,44px 44px,44px 44px;
+  }
+  .aps-tag{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.08em;opacity:.6;margin-left:6px;}
+  header{position:sticky;top:0;z-index:100;background:var(--hbg);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:52px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;transition:background .3s,border-color .3s;}
+  .logo{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:900;letter-spacing:-.02em;color:var(--text);}
+  .logo .hack{color:var(--hack-color);}
+  .theme-btn{width:36px;height:36px;border-radius:50%;background:var(--tag-bg);border:1.5px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all .2s;flex-shrink:0;}
+  .theme-btn:hover{border-color:var(--accent);transform:scale(1.1);}
+  .filter-bar{position:relative;z-index:1;padding:10px 20px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);background:var(--surface);transition:background .3s,border-color .3s;}
+  .tag-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 11px;font-size:.67rem;font-weight:500;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;}
+  .tag-btn:hover{color:var(--text);border-color:var(--accent2);}
+  .tag-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .tag-btn.pyq{border-color:#d97706;color:#92400e;}
+  .tag-btn.pyq.active{background:#d97706;border-color:#d97706;color:#fff;}
+  [data-theme="dark"] .tag-btn{color:#e8c0c0;border-color:#3d1010;}
+  [data-theme="dark"] .tag-btn:hover{color:#ffffff;border-color:var(--accent);}
+  [data-theme="dark"] .tag-btn.active{color:#fff;}
+  [data-theme="dark"] .tag-btn.pyq{color:#fbbf24;border-color:#b45309;}
+  [data-theme="dark"] .tag-btn.bookmark-filter{color:#fbbf24;border-color:#b45309;}
+  .shuffle-btn{margin-left:auto;background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 13px;font-size:.67rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all .18s;}
+  .shuffle-btn:hover{color:var(--text);border-color:var(--accent);}
+  .progress-wrap{position:relative;z-index:1;background:var(--surface);padding:9px 20px 8px;border-bottom:1px solid var(--border);}
+  .progress-track{height:5px;background:var(--border);border-radius:3px;position:relative;cursor:pointer;transition:height .15s;}
+  .progress-track:hover,.progress-track.dragging{height:7px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .2s ease;pointer-events:none;}
+  .progress-track.dragging .progress-fill{transition:none;}
+
+  /* Thumb */
+  .progress-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;background:var(--accent);border:2.5px solid var(--card);border-radius:50%;cursor:grab;box-shadow:0 1px 6px var(--shadow);transition:left .2s ease;}
+  .progress-track.dragging .progress-thumb{transition:none;transform:translate(-50%,-50%) scale(1.3);cursor:grabbing;}
+
+  /* Option 1: Pulse ring on thumb — runs 3 times on load */
+  @keyframes thumbPulse{0%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(var(--pulse-rgb),.55);}60%{transform:translate(-50%,-50%) scale(1.15);box-shadow:0 0 0 8px rgba(var(--pulse-rgb),0);}100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(var(--pulse-rgb),0);}}
+  :root{--pulse-rgb:124,58,237;}
+  [data-theme="dark"]{--pulse-rgb:192,132,252;}
+  .progress-thumb.do-pulse{animation:thumbPulse .7s ease-out 3;}
+
+  /* Option 2: Drag hint label */
+  .progress-hint{display:flex;align-items:center;gap:5px;justify-content:center;font-size:.56rem;color:var(--muted);letter-spacing:.08em;margin-top:6px;opacity:.75;font-family:'DM Mono',monospace;transition:opacity .4s;}
+  .progress-hint svg{width:11px;height:11px;opacity:.6;}
+  .progress-hint.hidden{opacity:0;pointer-events:none;}
+
+  .progress-info{display:flex;justify-content:space-between;font-size:.61rem;font-family:'DM Mono',monospace;color:var(--muted);margin-top:5px;}
+  main{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:26px 20px 80px;overflow-x:clip;}
+  .swipe-label{text-align:center;font-size:.58rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;}
+
+  /* Card scene clips the sliding animation */
+  .card-scene{position:relative;width:100%;margin-bottom:20px;overflow:visible;border-radius:14px;min-height:214px;}
+  .card-wrapper{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;}
+
+  /* 3D flip */
+  .card-inner{position:relative;width:100%;transform-style:preserve-3d;transition:transform .46s cubic-bezier(.4,0,.2,1);border-radius:14px;will-change:transform;}
+  .card-inner.flipped{transform:rotateY(180deg);}
+
+  /* Swipe slide animations */
+  @keyframes slideOutLeft {from{transform:translateX(0) rotateY(0);opacity:1;}to{transform:translateX(-110%) rotateY(0);opacity:0;}}
+  @keyframes slideOutRight{from{transform:translateX(0) rotateY(0);opacity:1;}to{transform:translateX(110%) rotateY(0);opacity:0;}}
+  @keyframes slideInRight {from{transform:translateX(110%) rotateY(0);opacity:0;}to{transform:translateX(0) rotateY(0);opacity:1;}}
+  @keyframes slideInLeft  {from{transform:translateX(-110%) rotateY(0);opacity:0;}to{transform:translateX(0) rotateY(0);opacity:1;}}
+  .anim-out-left  {animation:slideOutLeft  .18s cubic-bezier(.55,0,1,1) both;}
+  .anim-out-right {animation:slideOutRight .18s cubic-bezier(.55,0,1,1) both;}
+  .anim-in-right  {animation:slideInRight  .18s cubic-bezier(0,0,.3,1) both;}
+  .anim-in-left   {animation:slideInLeft   .18s cubic-bezier(0,0,.3,1) both;}
+
+  /* ── Liquid Glass Cards (Apple visionOS style) ── */
+  .card-face{
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:22px;
+    padding:34px 30px 42px;min-height:210px;
+    display:flex;flex-direction:column;justify-content:center;
+    position:relative;overflow:hidden;
+    transition:box-shadow .3s, border-color .3s;
+  }
+
+  /* Front face — liquid glass */
+  .card-front{
+    background:rgba(255,255,255,0.38);
+    backdrop-filter:blur(28px) saturate(1.8) brightness(1.05);
+    -webkit-backdrop-filter:blur(28px) saturate(1.8) brightness(1.05);
+    border:1px solid rgba(255,255,255,0.75);
+    box-shadow:
+      0 2px 0 0 rgba(255,255,255,0.8) inset,          /* top highlight */
+      0 -1px 0 0 rgba(255,255,255,0.2) inset,          /* bottom inner */
+      1px 0 0 0 rgba(255,255,255,0.5) inset,           /* left edge */
+      0 8px 32px rgba(192,57,43,0.12),
+      0 2px 8px rgba(0,0,0,0.06);
+  }
+  /* Liquid shimmer layer */
+  .card-front::before{
+    content:'';position:absolute;inset:0;border-radius:22px;
+    background:linear-gradient(
+      145deg,
+      rgba(255,255,255,0.60) 0%,
+      rgba(255,255,255,0.08) 35%,
+      rgba(192,57,43,0.04) 60%,
+      rgba(255,255,255,0.18) 100%
+    );
+    pointer-events:none;z-index:0;
+  }
+  /* Specular highlight — top edge glow */
+  .card-front::after{
+    content:'';position:absolute;
+    top:0;left:10%;right:10%;height:1.5px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.95),transparent);
+    border-radius:0 0 2px 2px;pointer-events:none;z-index:1;
+  }
+
+  [data-theme="dark"] .card-front{
+    background:rgba(30,6,6,0.42);
+    backdrop-filter:blur(28px) saturate(2) brightness(1.1);
+    -webkit-backdrop-filter:blur(28px) saturate(2) brightness(1.1);
+    border:1px solid rgba(255,107,107,0.18);
+    box-shadow:
+      0 2px 0 0 rgba(255,107,107,0.15) inset,
+      0 -1px 0 0 rgba(0,0,0,0.3) inset,
+      0 8px 32px rgba(0,0,0,0.45),
+      0 2px 8px rgba(0,0,0,0.25);
+  }
+  [data-theme="dark"] .card-front::before{
+    background:linear-gradient(
+      145deg,
+      rgba(255,107,107,0.12) 0%,
+      rgba(255,255,255,0.04) 35%,
+      transparent 65%,
+      rgba(255,107,107,0.06) 100%
+    );
+  }
+  [data-theme="dark"] .card-front::after{
+    background:linear-gradient(90deg,transparent,rgba(255,107,107,0.3),transparent);
+  }
+
+  /* Back face — slightly warmer tint to distinguish */
+  .card-back{
+    background:rgba(255,235,235,0.42);
+    backdrop-filter:blur(28px) saturate(1.6) brightness(1.02);
+    -webkit-backdrop-filter:blur(28px) saturate(1.6) brightness(1.02);
+    border:1px solid rgba(255,255,255,0.65);
+    box-shadow:
+      0 2px 0 0 rgba(255,255,255,0.75) inset,
+      0 8px 32px rgba(192,57,43,0.10),
+      0 2px 8px rgba(0,0,0,0.05);
+    transform:rotateY(180deg);position:absolute;top:0;left:0;width:100%;
+  }
+  .card-back::after{
+    content:'';position:absolute;
+    top:0;left:10%;right:10%;height:1.5px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.9),transparent);
+    border-radius:0 0 2px 2px;pointer-events:none;
+  }
+  [data-theme="dark"] .card-back{
+    background:rgba(20,4,4,0.50);
+    border:1px solid rgba(255,107,107,0.14);
+    box-shadow:
+      0 2px 0 0 rgba(255,107,107,0.10) inset,
+      0 8px 32px rgba(0,0,0,0.45);
+  }
+  [data-theme="dark"] .card-back::after{
+    background:linear-gradient(90deg,transparent,rgba(255,107,107,0.22),transparent);
+  }
+  .card-meta{display:flex;align-items:center;gap:8px;margin-bottom:14px;position:relative;z-index:1;flex-wrap:wrap;}
+  .card-num{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--accent);letter-spacing:.07em;font-weight:500;}
+  .card-dot{width:3px;height:3px;border-radius:50%;background:var(--border);flex-shrink:0;}
+  .card-cat{font-size:.58rem;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-weight:600;}
+  .pyq-badge{font-size:.54rem;background:#d97706;color:#fff;border-radius:4px;padding:2px 6px;font-weight:700;letter-spacing:.04em;}
+  .card-question{font-family:'Playfair Display',serif;font-size:1.1rem;line-height:1.56;font-weight:700;color:var(--text);position:relative;z-index:1;}
+  .flip-cue{position:absolute;bottom:14px;right:16px;font-size:.57rem;color:var(--muted);opacity:.7;}
+  .ans-label{font-size:.58rem;text-transform:uppercase;letter-spacing:.13em;color:var(--accent);margin-bottom:10px;font-weight:700;position:relative;z-index:1;}
+  .card-answer{font-size:.96rem;line-height:1.68;color:var(--text);position:relative;z-index:1;}
+  .card-answer .hl{color:var(--accent);font-weight:700;}
+  .card-answer .bad{color:var(--bad);font-weight:600;}
+  .card-answer .good{color:var(--good);font-weight:600;}
+  .nav-row{display:flex;align-items:center;justify-content:center;gap:14px;}
+  .nav-btn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.95rem;color:var(--text);transition:all .18s;box-shadow:0 2px 8px var(--shadow);}
+  .nav-btn:hover{border-color:var(--accent);background:var(--tag-bg);transform:scale(1.08);}
+  .nav-btn:disabled{opacity:.2;cursor:default;transform:none;}
+  .nav-counter{font-family:'DM Mono',monospace;font-size:.73rem;color:var(--muted);min-width:64px;text-align:center;}
+  .kb-hint{text-align:center;margin-top:20px;font-size:.58rem;color:var(--muted);letter-spacing:.05em;}
+  .kb-hint kbd{background:var(--tag-bg);border:1px solid var(--border);border-radius:3px;padding:2px 6px;font-family:'DM Mono',monospace;font-size:.57rem;color:var(--muted);}
+  .summary-overlay{display:none;position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(14px);z-index:200;align-items:center;justify-content:center;}
+  .summary-overlay.show{display:flex;}
+  .summary-box{background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:38px 32px;max-width:320px;width:90%;text-align:center;box-shadow:0 20px 60px var(--shadow);}
+  .summary-title{font-family:'Playfair Display',serif;font-size:1.75rem;font-weight:900;margin-bottom:6px;}
+  .summary-sub{color:var(--muted);font-size:.8rem;margin-bottom:24px;}
+  .restart-btn{background:var(--accent);border:none;border-radius:8px;padding:11px 30px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;transition:opacity .2s;}
+  .restart-btn:hover{opacity:.84;}
+  @media(max-width:480px){.card-face{padding:26px 20px 38px;min-height:180px;}.card-question{font-size:1rem;}main{padding:18px 12px 70px;}}
+
+  /* ── Focus Mode ── */
+  body.focus-mode header,
+  body.focus-mode .filter-bar,
+  body.focus-mode .progress-wrap,
+  body.focus-mode .swipe-label,
+  body.focus-mode .nav-row,
+  body.focus-mode .kb-hint{
+    display:none !important;
+  }
+  body.focus-mode{
+    display:flex;align-items:center;justify-content:center;min-height:100vh;
+  }
+  body.focus-mode main{
+    padding:0;width:100%;max-width:520px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100vh;
+  }
+  body.focus-mode .card-scene{margin-bottom:0;width:100%;}
+
+  /* Focus mode nav buttons */
+  .focus-nav{
+    display:none;
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    gap:16px;align-items:center;z-index:500;
+  }
+  body.focus-mode .focus-nav{display:flex;}
+  .focus-nav-btn{
+    width:48px;height:48px;border-radius:50%;
+    background:rgba(255,255,255,0.18);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.35);
+    color:var(--text);font-size:1.1rem;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .18s;-webkit-tap-highlight-color:transparent;
+  }
+  .focus-nav-btn:hover{background:rgba(255,255,255,0.32);transform:scale(1.08);}
+  .focus-nav-btn:disabled{opacity:.2;cursor:default;transform:none;}
+  [data-theme="dark"] .focus-nav-btn{
+    background:rgba(0,0,0,0.32);border-color:rgba(255,107,107,0.2);color:var(--text);
+  }
+  .focus-nav-counter{
+    font-family:'DM Mono',monospace;font-size:.7rem;
+    color:var(--muted);min-width:52px;text-align:center;
+    background:rgba(255,255,255,0.14);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.25);
+    border-radius:20px;padding:6px 12px;
+  }
+  [data-theme="dark"] .focus-nav-counter{background:rgba(0,0,0,0.28);border-color:rgba(255,107,107,0.15);}
+
+  /* Exit button sits just above the nav row */
+  .focus-exit{
+    display:none;
+    position:fixed;bottom:92px;left:50%;transform:translateX(-50%);
+    background:rgba(255,255,255,0.10);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.22);
+    color:var(--muted);font-size:.58rem;font-family:'DM Mono',monospace;
+    letter-spacing:.1em;padding:5px 16px;border-radius:20px;
+    cursor:pointer;z-index:500;transition:all .2s;white-space:nowrap;
+  }
+  .focus-exit:hover{color:var(--text);background:rgba(255,255,255,0.22);}
+  [data-theme="dark"] .focus-exit{background:rgba(0,0,0,0.24);border-color:rgba(255,107,107,0.18);}
+  body.focus-mode .focus-exit{display:block;}
+
+  /* Focus button in header */
+  .focus-btn{
+    width:36px;height:36px;border-radius:50%;
+    background:var(--tag-bg);border:1.5px solid var(--border);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-size:.85rem;transition:all .2s;flex-shrink:0;
+  }
+  .focus-btn:hover{border-color:var(--accent);transform:scale(1.1);}
+  .bookmark-btn{
+    position:absolute;top:14px;right:14px;
+    background:none;border:none;cursor:pointer;
+    font-size:1.1rem;line-height:1;z-index:10;
+    opacity:.35;transition:opacity .18s, transform .2s cubic-bezier(.2,1.4,.5,1);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bookmark-btn:hover{opacity:.7;}
+  .bookmark-btn.starred{opacity:1;transform:scale(1.2);}
+  .tag-btn.bookmark-filter{border-color:#f59e0b;color:#92400e;}
+  .tag-btn.bookmark-filter.active{background:#f59e0b;border-color:#f59e0b;color:#fff;}
+  [data-theme="dark"] .tag-btn.bookmark-filter{color:#fbbf24;border-color:#b45309;}
+
+  /* ── Swipe up/down rating indicators ── */
+  .swipe-feedback{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+    font-size:2.4rem;z-index:300;pointer-events:none;
+    transition:transform .15s cubic-bezier(.2,1.4,.5,1), opacity .25s ease;
+    opacity:0;
+  }
+  .swipe-feedback.show{transform:translate(-50%,-50%) scale(1);opacity:1;}
+  .swipe-feedback.hide{transform:translate(-50%,-50%) scale(0.6);opacity:0;}
+
+  /* ── Card entrance scale-in animation ── */
+  @keyframes cardEnter{
+    from{transform:scale(.88) translateY(8px);opacity:0;}
+    to{transform:scale(1) translateY(0);opacity:1;}
+  }
+  .card-wrapper.entering{animation:cardEnter .22s cubic-bezier(.2,1.3,.5,1) both;}
+
+  /* ── Review leech badge on card ── */
+  .leech-badge{
+    display:none;position:absolute;top:14px;left:14px;
+    font-size:.5rem;background:rgba(231,76,60,0.15);color:var(--accent);
+    border:1px solid rgba(231,76,60,0.3);border-radius:4px;
+    padding:2px 6px;font-family:'DM Mono',monospace;letter-spacing:.06em;
+    font-weight:600;z-index:5;pointer-events:none;
+  }
+  .leech-badge.show{display:block;}
+
+  /* ── Enhanced summary overlay ── */
+  .summary-stats{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 22px;
+  }
+  .stat-card{
+    background:var(--tag-bg);border:1px solid var(--border);
+    border-radius:10px;padding:12px;text-align:center;
+  }
+  .stat-num{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--accent);}
+  .stat-label{font-size:.58rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px;}
+  .summary-leech-notice{
+    font-size:.7rem;color:var(--muted);padding:10px 14px;
+    background:rgba(231,76,60,0.07);border:1px solid rgba(231,76,60,0.2);
+    border-radius:8px;margin-bottom:16px;line-height:1.5;
+  }
+  .restart-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .secondary-btn{
+    background:var(--tag-bg);border:1.5px solid var(--border);border-radius:8px;
+    padding:10px 20px;color:var(--text);font-size:.75rem;font-weight:600;
+    cursor:pointer;transition:all .18s;
+  }
+  .secondary-btn:hover{border-color:var(--accent);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Bio<span class="hack">Hack</span> · Plant Growth &amp; Development <span class="aps-tag">/aps</span></div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button class="focus-btn" onclick="toggleFocus()" title="Focus mode">⛶</button>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+  </div>
+</header>
+
+<button class="focus-exit" onclick="toggleFocus()">✕ exit focus</button>
+
+<!-- Focus mode nav bar -->
+<div class="focus-nav">
+  <button class="focus-nav-btn" id="focusPrevBtn" onclick="navigate(-1,true)" disabled>←</button>
+  <span class="focus-nav-counter" id="focusCounter">1 / 189</span>
+  <button class="focus-nav-btn" id="focusNextBtn" onclick="navigate(1,true)">→</button>
+</div>
+
+<div class="filter-bar">
+  <button class="tag-btn active" onclick="filterCards('ALL',this)">All</button>
+  <button class="tag-btn pyq" onclick="filterCards('PYQ',this)">⭐ PYQ</button>
+  <button class="tag-btn" onclick="filterCards('INTRODUCTION',this)">Introduction</button>
+  <button class="tag-btn" onclick="filterCards('PLANT_GROWTH_REGULATORS',this)">PGR</button>
+  <button class="tag-btn" onclick="filterCards('AUXIN',this)">Auxin</button>
+  <button class="tag-btn" onclick="filterCards('GIBBERELLINS',this)">Gibberellins</button>
+  <button class="tag-btn" onclick="filterCards('CYTOKININS',this)">Cytokinins</button>
+  <button class="tag-btn" onclick="filterCards('ABSCISIC_ACID',this)">ABA</button>
+  <button class="tag-btn" onclick="filterCards('ETHYLENE',this)">Ethylene</button>
+  <button class="tag-btn" onclick="filterCards('PHOTOPERIODISM',this)">Photoperiodism</button>
+  <button class="tag-btn" onclick="filterCards('SEED_DORMANCY',this)">Seed Dormancy</button>
+  <button class="tag-btn bookmark-filter" id="bookmarkFilterBtn" onclick="filterCards('BOOKMARKED',this)">☆ Saved</button>
+  <button class="shuffle-btn" onclick="shuffleCards()">⇄ Shuffle</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track" id="progressTrack">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    <div class="progress-thumb" id="progressThumb" style="left:0%"></div>
+  </div>
+  <div class="progress-info">
+    <span id="progressLabel">1 / 189</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <!-- Option 2: Drag hint -->
+  <div class="progress-hint" id="progressHint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M5 12l4-4M5 12l4 4M19 12l-4-4M19 12l-4 4"/></svg>
+    drag to jump to any card
+  </div>
+</div>
+
+<main>
+  <div class="swipe-label">swipe</div>
+  <!-- Swipe up/down feedback -->
+  <div class="swipe-feedback" id="swipeFeedback">✓</div>
+  <div class="card-scene" id="cardScene">
+    <div class="card-wrapper" id="cardWrapper">
+      <div class="card-inner" id="cardInner">
+        <div class="card-face card-front">
+          <div class="card-meta">
+            <span class="card-num" id="cardNum">Q.1</span>
+            <span class="card-dot"></span>
+            <span class="card-cat" id="cardCategory">—</span>
+            <span class="pyq-badge" id="pyqBadge" style="display:none">NEET PYQ</span>
+          </div>
+          <div class="card-question" id="cardQuestion">Loading…</div>
+          <span class="flip-cue">tap to flip</span>
+          <span class="leech-badge" id="leechBadge">↺ review</span>
+          <button class="bookmark-btn" id="bookmarkBtn" onclick="event.stopPropagation(); toggleBookmark()" title="Double-tap to bookmark">☆</button>
+        </div>
+        <div class="card-face card-back">
+          <div class="ans-label">Answer</div>
+          <div class="card-answer" id="cardAnswer">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>←</button>
+    <span class="nav-counter" id="navCounter">1 / 189</span>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">→</button>
+  </div>
+  <div class="kb-hint"><kbd>Space</kbd> flip &nbsp;<kbd>←</kbd><kbd>→</kbd> navigate</div>
+</main>
+
+<div class="summary-overlay" id="summaryOverlay">
+  <div class="summary-box">
+    <div class="summary-title">Session Done ✓</div>
+    <div class="summary-stats">
+      <div class="stat-card">
+        <div class="stat-num" id="statSeen">0</div>
+        <div class="stat-label">Cards Seen</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statKnown" style="color:var(--good)">0</div>
+        <div class="stat-label">Known ✓</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statReview" style="color:var(--accent)">0</div>
+        <div class="stat-label">To Review ↺</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statBookmarked" style="color:#d97706">0</div>
+        <div class="stat-label">Bookmarked ★</div>
+      </div>
+    </div>
+    <div class="summary-leech-notice" id="leechNotice" style="display:none">
+      ↺ <strong id="leechCount">0</strong> cards marked for review — they'll repeat at the start of your next session.
+    </div>
+    <div class="restart-row">
+      <button class="secondary-btn" onclick="restartReviewOnly()">↺ Review weak only</button>
+      <button class="restart-btn" onclick="restart()">Restart all</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const ALL_CARDS = [
+  // ── INTRODUCTION ──
+  {cat:'INTRODUCTION',q:'Development is the sum of which processes?',a:'<span class="hl">Growth</span> and <span class="hl">Differentiation</span>'},
+  {cat:'INTRODUCTION',q:'Most fundamental and conspicuous characteristic of living organisms.',a:'<span class="hl">Growth</span>'},
+  {cat:'INTRODUCTION',q:'First step in the process of plant growth.',a:'<span class="hl">Seed germination</span>'},
+  {cat:'INTRODUCTION',q:'Growth is determinate or indeterminate for higher plants?',a:'<span class="hl">Indeterminate</span>'},
+  {cat:'INTRODUCTION',q:'Plants retain the capacity for unlimited growth throughout life. T/F',a:'<span class="good">True</span>'},
+  {cat:'INTRODUCTION',q:'Swelling of a piece of wood when placed in water — is this growth?',a:'<span class="bad">No</span> — it is not growth'},
+  {cat:'INTRODUCTION',q:'What is an open form of growth?',a:'Form of growth where cells are <span class="hl">constantly being added</span> to the plant body'},
+  {cat:'INTRODUCTION',q:'One single maize root apical meristem gives rise to ___ new cells per ___.',a:'<span class="hl">17,500</span> cells per <span class="hl">hour</span>'},
+  {cat:'INTRODUCTION',q:'Watermelons increase in size by up to ___ times.',a:'<span class="hl">3,50,000</span> times'},
+  {cat:'INTRODUCTION',q:'The 3 phases of growth are —',a:'<span class="hl">Meristematic, Elongation, Maturation</span>'},
+  {cat:'INTRODUCTION',q:'Write 4 characteristics of meristematic cells.',a:'1. <span class="hl">Dense protoplasm</span> 2. <span class="hl">Prominent nucleus</span> 3. <span class="hl">Thin 1° cell wall</span> (cellulose) 4. <span class="hl">High respiratory rate</span>'},
+  {cat:'INTRODUCTION',q:'Write 3 characteristics of cells in the phase of elongation.',a:'1. <span class="hl">Large vacuolation</span> 2. <span class="hl">Cell enlargement</span> 3. <span class="hl">New cell wall deposition</span>'},
+  {cat:'INTRODUCTION',q:'Zone of elongation can be detected by ___ method.',a:'<span class="hl">Parallel line</span> method'},
+  {cat:'INTRODUCTION',q:'2 characteristics of zone of maturation.',a:'Cells attain <span class="hl">maximum size</span> in terms of thickening and <span class="hl">protoplasmic modification</span>'},
+  {cat:'INTRODUCTION',q:'In W = W₀eʳᵗ, two other names of "r" are —',a:'<span class="hl">Rate</span> or <span class="hl">Efficiency index</span>'},
+  {cat:'INTRODUCTION',q:'___ help in extension growth.',a:'<span class="hl">Turgidity of cells</span>'},
+  {cat:'INTRODUCTION',q:'Plant growth and further development is linked to ___ status of the plant.',a:'<span class="hl">Water</span> status'},
+  {cat:'INTRODUCTION',q:'Two functions of nutrients in plants.',a:'1. <span class="hl">Synthesis of protoplasm</span> 2. <span class="hl">Source of energy</span>'},
+  {cat:'INTRODUCTION',q:'To form a tracheary element, the cells lose ___.',a:'<span class="hl">Protoplasm</span>'},
+  {cat:'INTRODUCTION',q:'Tracheary elements develop ___ (strong/weak), ___ (elastic/inelastic), ___ compound containing ___ cell walls.',a:'<span class="hl">Strong, elastic, lignocellulosic, 2°</span> cell walls'},
+  {cat:'INTRODUCTION',q:'Young tree → Dead mass. Is this also development?',a:'<span class="good">True</span> — it is development'},
+  {cat:'INTRODUCTION',q:'Heterophylly is seen in ___, ___, ___.',a:'<span class="hl">Cotton, Coriander, Larkspur</span>'},
+  {cat:'INTRODUCTION',q:'Plasticity is an example of heterophylly. T/F',a:'<span class="bad">False</span> — heterophylly is an example of plasticity'},
+  {cat:'INTRODUCTION',q:'What is Plasticity?',a:'Ability of plants to follow <span class="hl">different pathways</span> in response to environment to form different kinds of structures'},
+  {cat:'INTRODUCTION',q:'___ shows heterophyllous development due to the environment.',a:'<span class="hl">Buttercup</span>'},
+
+  // ── PLANT GROWTH REGULATORS ──
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Indole compound example (1).',a:'<span class="hl">IAA</span> (Indole-3-acetic acid)'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Adenine derivatives (2).',a:'<span class="hl">N⁶-Furfurylamine purine</span> and <span class="hl">Kinetin</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',pyq:true,q:'Derivative of carotenoids (1).',a:'<span class="hl">ABA</span> (Abscisic acid)'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Terpenes example (1).',a:'<span class="hl">Gibberellic acid</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Gaseous PGR (1).',a:'<span class="hl">Ethylene</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Ethylene is largely a promoter or inhibitor of activities?',a:'<span class="hl">Inhibitor</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',pyq:true,q:'Charles Darwin and his son experimented on ___.',a:'<span class="hl">Canary grass</span> (coleoptiles)'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Auxin was isolated by ___ from tip of coleoptile of ___.',a:'<span class="hl">F.W. Went</span> from <span class="hl">Oat seedling</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Foolish seedling disease is also called ___ disease.',a:'<span class="hl">Bakanae</span> disease'},
+  {cat:'PLANT_GROWTH_REGULATORS',pyq:true,q:'Foolish seedling disease affects which plant?',a:'<span class="hl">Rice</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Foolish seedling disease was caused by fungus ___.',a:'<span class="hl">Gibberella fujikuroi</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'When rice plants were treated with ___ filtrate of Gibberella it caused bakanae disease.',a:'<span class="hl">Sterile</span> filtrate'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Who discovered Gibberellic acid?',a:'<span class="hl">E. Kurosawa</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'From internodal segments of tobacco stems, callus proliferated only if, in addition to auxin, the nutrient medium was supplemented with 4 things. Name them.',a:'1. Extract of <span class="hl">vascular tissue</span> 2. <span class="hl">Yeast extract</span> 3. <span class="hl">Coconut milk</span> 4. <span class="hl">DNA</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'___ and ___ named the cytokinesis-promoting substance kinetin.',a:'<span class="hl">Skoog</span> and <span class="hl">Miller</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'Tell the three names of ABA.',a:'<span class="hl">Inhibitor-B, Abscission-II, Dormin</span>'},
+  {cat:'PLANT_GROWTH_REGULATORS',q:'___ confirmed the release of volatile substances from ripened oranges.',a:'<span class="hl">Cousins</span>'},
+
+  // ── AUXIN ──
+  {cat:'AUXIN',q:'(Greek word) Auxin meaning?',a:'<span class="hl">To grow</span>'},
+  {cat:'AUXIN',q:'Auxin was first isolated from ___.',a:'<span class="hl">Human urine</span>'},
+  {cat:'AUXIN',pyq:true,q:'Auxin is generally produced by ___.',a:'<span class="hl">Shoot tip and Root tip</span>'},
+  {cat:'AUXIN',q:'Natural Auxin (2).',a:'<span class="hl">IAA, IBA</span>'},
+  {cat:'AUXIN',q:'Synthetic Auxin (2).',a:'<span class="hl">NAA, 2,4-D</span> (2,4-Dichlorophenoxy acetic acid)'},
+  {cat:'AUXIN',q:'Auxin helps to initiate rooting in stem cuttings. T/F',a:'<span class="good">True</span>'},
+  {cat:'AUXIN',q:'Auxin promotes flowering in ___.',a:'<span class="hl">Pineapples</span>'},
+  {cat:'AUXIN',q:'___ prevents fruit and leaf drop in early stages.',a:'<span class="hl">Auxin</span>'},
+  {cat:'AUXIN',q:'Auxin promotes abscission of ___ and ___.',a:'<span class="hl">Older leaves</span> and <span class="hl">older fruits</span>'},
+  {cat:'AUXIN',q:'What is apical dominance?',a:'<span class="hl">Inhibition of growth of lateral bud</span> due to apical bud'},
+  {cat:'AUXIN',q:'Auxin application (4 uses).',a:'1. Flowering 2. Rooting 3. <span class="hl">Parthenocarpy</span> 4. Herbicide'},
+  {cat:'AUXIN',q:'Auxin effects (4).',a:'1. Abscission prevention 2. Apical dominance 3. Cell division 4. Xylem differentiation'},
+  {cat:'AUXIN',q:'Auxin is used to kill monocot or dicot plants?',a:'<span class="hl">Dicot</span> plants'},
+  {cat:'AUXIN',pyq:true,q:'Auxin induces parthenocarpy — example (1).',a:'<span class="hl">Tomato</span>'},
+  {cat:'AUXIN',q:'___ is used in tea plantations (auxin).',a:'<span class="hl">Decapitation</span>'},
+
+  // ── GIBBERELLINS ──
+  {cat:'GIBBERELLINS',q:'There are more than ___ Gibberellins.',a:'<span class="hl">100</span>'},
+  {cat:'GIBBERELLINS',q:'Gibberellins are reported from ___ and ___.',a:'<span class="hl">Fungi</span> and <span class="hl">higher plants</span>'},
+  {cat:'GIBBERELLINS',q:'Gibberellic acid ___ was one of the first gibberellins discovered and intensively studied.',a:'<span class="hl">GA₃</span>'},
+  {cat:'GIBBERELLINS',q:'Some but not all GAs are acidic. T/F',a:'<span class="bad">False</span> — <span class="hl">All GAs are acidic</span>'},
+  {cat:'GIBBERELLINS',q:'Length of grape stalks can be increased by ___.',a:'<span class="hl">Gibberellic acid</span>'},
+  {cat:'GIBBERELLINS',q:'Gibberellins functions (6).',a:'1. Increase length of grape stalks 2. Elongate fruits 3. <span class="hl">Delay senescence</span> 4. Speed up malting 5. Increase length of sugarcane 6. <span class="hl">Bolting</span>'},
+  {cat:'GIBBERELLINS',q:'Gibberellins are applied to apples so that they ___ and ___ in shape.',a:'<span class="hl">Elongate</span> and <span class="hl">improve</span> in shape'},
+  {cat:'GIBBERELLINS',q:'Define bolting.',a:'<span class="hl">Internodal elongation</span> just before flowering'},
+  {cat:'GIBBERELLINS',q:'Bolting by Gibberellins is done in ___, ___, ___.',a:'<span class="hl">Beet, Cabbage</span> and many plants with <span class="hl">rosette habit</span>'},
+  {cat:'GIBBERELLINS',q:'Spraying juvenile ___ with GA hastens the maturity period.',a:'<span class="hl">Conifers</span>'},
+  {cat:'GIBBERELLINS',q:'Synchronizing fruit set in ___ is done by ___.',a:'<span class="hl">Pineapple</span> done by <span class="hl">Ethylene</span>'},
+
+  // ── CYTOKININS ──
+  {cat:'CYTOKININS',q:'Cytokinins were discovered as ___ from ___ fish ___ DNA.',a:'<span class="hl">Kinetin</span> from <span class="hl">autoclaved herring sperm</span> DNA'},
+  {cat:'CYTOKININS',q:'___ does not occur naturally in plants.',a:'<span class="hl">Kinetin</span>'},
+  {cat:'CYTOKININS',pyq:true,q:'Zeatin was naturally extracted from ___, ___.',a:'<span class="hl">Corn kernels</span> and <span class="hl">Coconut milk</span>'},
+  {cat:'CYTOKININS',q:'Natural cytokinins are found in ___, ___, ___ etc.',a:'<span class="hl">Root apices, developing shoot buds, young fruits</span>'},
+  {cat:'CYTOKININS',q:'Cytokinin functions (6).',a:'1. Cell division 2. <span class="hl">Delay senescence</span> 3. Promote lateral bud growth 4. Produce new leaves 5. Produce chloroplast 6. Adventitious shoot formation'},
+  {cat:'CYTOKININS',q:'How does Cytokinin delay senescence?',a:'By <span class="hl">nutrient mobilisation</span>'},
+  {cat:'CYTOKININS',pyq:true,q:'Cytokinin promotes apical dominance. T/F',a:'<span class="bad">False</span> — Cytokinin promotes <span class="hl">lateral bud growth</span> (opposes apical dominance)'},
+
+  // ── ABSCISIC ACID ──
+  {cat:'ABSCISIC_ACID',pyq:true,q:'Abscisic acid functions (4).',a:'1. Promote <span class="hl">abscission</span> 2. Inhibit <span class="hl">seed germination</span> 3. Stimulate <span class="hl">stomatal closure</span> 4. Increase <span class="hl">stress tolerance</span>'},
+  {cat:'ABSCISIC_ACID',pyq:true,q:'ABA is antagonist to ___.',a:'<span class="hl">GA (Gibberellic acid)</span>'},
+  {cat:'ABSCISIC_ACID',pyq:true,q:'___ is similar to adrenaline w.r.t. function in plants and animals respectively.',a:'<span class="hl">ABA</span>'},
+  {cat:'ABSCISIC_ACID',q:'By inducing dormancy, ABA helps the plant to withstand ___.',a:'<span class="hl">Desiccation</span>'},
+
+  // ── ETHYLENE ──
+  {cat:'ETHYLENE',q:'Ethephon is found in gas/liquid/solid form.',a:'<span class="hl">Liquid</span> form'},
+  {cat:'ETHYLENE',q:'Ethylene is synthesized in large amounts by tissues undergoing ___ and ___.',a:'<span class="hl">Senescence</span> and <span class="hl">ripening fruits</span>'},
+  {cat:'ETHYLENE',q:'What is Respiratory climacteric?',a:'<span class="hl">Rise in respiration rate</span> during ripening of fruits'},
+  {cat:'ETHYLENE',q:'Most widely used PGR.',a:'<span class="hl">Ethylene</span>'},
+  {cat:'ETHYLENE',q:'Most widely used compound as a source of ethylene.',a:'<span class="hl">Ethephon</span>'},
+  {cat:'ETHYLENE',q:'Ethylene functions (key 6).',a:'1. <span class="hl">Horizontal growth</span> of seedlings 2. Apical hook formation 3. Promote senescence 4. Fruit ripening 5. Break dormancy 6. <span class="hl">Sprouting of potato tuber</span>'},
+  {cat:'ETHYLENE',q:'Ethylene hastens fruit ripening in ___ and ___.',a:'<span class="hl">Tomato</span> and <span class="hl">Apple</span>'},
+  {cat:'ETHYLENE',q:'It accelerates abscission in flowers and fruits. Example (3).',a:'<span class="hl">Cotton, Cherry, Walnut</span>'},
+  {cat:'ETHYLENE',q:'Ethephon is given in a gaseous mixture. T/F',a:'<span class="bad">False</span> — given in <span class="hl">aqueous solution</span>'},
+  {cat:'ETHYLENE',q:'It promotes female flowers in ___.',a:'<span class="hl">Cucumber</span>'},
+  {cat:'ETHYLENE',q:'Root growth and root hair elongation — which PGR?',a:'<span class="hl">Ethylene</span>'},
+
+  // ── PHOTOPERIODISM & VERNALIZATION ──
+  {cat:'PHOTOPERIODISM',pyq:true,q:'The two external factors that affect initiation of flowering are ___ and ___.',a:'<span class="hl">Light</span> and <span class="hl">Temperature</span>'},
+  {cat:'PHOTOPERIODISM',q:'The response of plants to periods of day/night is termed ___.',a:'<span class="hl">Photoperiodism</span>'},
+  {cat:'PHOTOPERIODISM',q:'LDP means?',a:'<span class="hl">Long Day Plants</span> — require exposure to light exceeding a critical duration'},
+  {cat:'PHOTOPERIODISM',q:'Plants having no correlation between exposure to sunlight and flowering are called ___.',a:'<span class="hl">Day neutral plants</span>'},
+  {cat:'PHOTOPERIODISM',q:'The site of perception of photoperiodism is ___.',a:'<span class="hl">Leaves</span>'},
+  {cat:'PHOTOPERIODISM',q:'Hormonal substance hypothesized to be responsible for flowering is ___.',a:'<span class="hl">Florigen</span>'},
+  {cat:'PHOTOPERIODISM',q:'Flowering can depend both quantitatively and qualitatively on low temperature. T/F',a:'<span class="good">True</span>'},
+  {cat:'PHOTOPERIODISM',q:'The spring variety of ___, ___, ___ come to flower before the end of growing season.',a:'<span class="hl">Wheat, Barley, Rye</span>'},
+  {cat:'PHOTOPERIODISM',q:'Vernalization prevents ___.',a:'<span class="hl">Precocious reproductive development</span> late in growing season'},
+  {cat:'PHOTOPERIODISM',q:'Spring varieties are planted in spring. T/F',a:'<span class="good">True</span>'},
+  {cat:'PHOTOPERIODISM',q:'Winter varieties are planted in ___ season.',a:'<span class="hl">Autumn</span>'},
+  {cat:'PHOTOPERIODISM',q:'Winter varieties are harvested around ___ season.',a:'<span class="hl">Mid summer</span>'},
+  {cat:'PHOTOPERIODISM',q:'Biennial plants are not monocarpic plants. T/F',a:'<span class="bad">False</span> — they <span class="hl">are</span> monocarpic'},
+  {cat:'PHOTOPERIODISM',q:'Examples of biennial plants (3).',a:'<span class="hl">Sugarbeet, Cabbage, Carrot</span>'},
+  {cat:'PHOTOPERIODISM',q:'What is Vernalization?',a:'<span class="hl">Promotion of flowering</span> by a period of low temperature'},
+
+  // ── SEED DORMANCY ──
+  {cat:'SEED_DORMANCY',q:'Reasons which cause seed dormancy (5).',a:'1. <span class="hl">Hard seed coat</span> 2. Chemical inhibitors (ABA, phenolic acids, para-ascorbic acid) 3. <span class="hl">Immature embryos</span> 4. Rudimentary embryos 5. Physiological immaturity'},
+  {cat:'SEED_DORMANCY',q:'Effect of inhibitory substance can be removed by subjecting seeds to ___ condition or by application of ___ and ___.',a:'<span class="hl">Chilling</span> condition or <span class="hl">Gibberellic acid</span> and <span class="hl">Nitrates</span>'},
+  {cat:'SEED_DORMANCY',q:'Other methods to overcome seed dormancy — changing ___ and ___.',a:'<span class="hl">Light</span> and <span class="hl">Temperature</span> conditions'},
+];
+
+let deck = [...ALL_CARDS];
+let idx = 0;
+let isFlipped = false;
+let isAnimating = false;
+let touchStartX = 0, touchStartY = 0, touchMoved = false, isTouchEvent = false;
+const bookmarks = new Set(); // stores card question strings as IDs
+const knownCards = new Set();
+const reviewCards = new Set();
+const seenCards = new Set();
+
+function renderCard(animate){
+  const c = deck[idx];
+  document.getElementById('cardNum').textContent = 'Q.'+(idx+1);
+  document.getElementById('cardCategory').textContent = c.cat.replace(/_/g,' ');
+  document.getElementById('cardQuestion').textContent = c.q;
+  document.getElementById('cardAnswer').innerHTML = c.a;
+  document.getElementById('pyqBadge').style.display = c.pyq ? 'inline' : 'none';
+  const ci = document.getElementById('cardInner');
+  ci.classList.remove('flipped');
+  isFlipped = false;
+  updateProgress();
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === deck.length - 1;
+  document.getElementById('navCounter').textContent = (idx+1)+' / '+deck.length;
+  document.getElementById('focusPrevBtn').disabled = idx === 0;
+  document.getElementById('focusNextBtn').disabled = idx === deck.length - 1;
+  document.getElementById('focusCounter').textContent = (idx+1)+' / '+deck.length;
+
+  // Track seen
+  seenCards.add(c.q);
+
+  // Leech badge
+  const lb = document.getElementById('leechBadge');
+  lb.classList.toggle('show', reviewCards.has(c.q));
+
+  // Bookmark state
+  const btn = document.getElementById('bookmarkBtn');
+  if(bookmarks.has(c.q)){ btn.textContent='★'; btn.classList.add('starred'); }
+  else { btn.textContent='☆'; btn.classList.remove('starred'); }
+
+  // Entrance animation
+  if(animate !== false && animate !== 'noEnter'){
+    const wr = document.getElementById('cardWrapper');
+    wr.classList.remove('entering');
+    void wr.offsetWidth;
+    wr.classList.add('entering');
+    setTimeout(()=>wr.classList.remove('entering'), 250);
+  }
+}
+
+function updateProgress(){
+  const pct = deck.length <= 1 ? 0 : (idx/(deck.length-1))*100;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressThumb').style.left = pct+'%';
+  document.getElementById('progressLabel').textContent = (idx+1)+' / '+deck.length;
+  document.getElementById('progressPct').textContent = Math.round(pct)+'%';
+}
+
+function flipCard(){
+  if(isAnimating) return;
+  const ci = document.getElementById('cardInner');
+  isFlipped = !isFlipped;
+  ci.classList.toggle('flipped', isFlipped);
+}
+
+function navigate(dir, animate){
+  const ni = idx + dir;
+  if(ni < 0 || ni >= deck.length || isAnimating) return;
+
+  // Instantly reset flip state BEFORE any animation so back face never shows during slide
+  const ci = document.getElementById('cardInner');
+  ci.style.transition = 'none';
+  ci.classList.remove('flipped');
+  isFlipped = false;
+  // Force reflow so transition:none takes effect immediately
+  ci.getBoundingClientRect();
+
+  if(animate){
+    isAnimating = true;
+    const wrapper = document.getElementById('cardWrapper');
+    const outCls = dir > 0 ? 'anim-out-left' : 'anim-out-right';
+    const inCls  = dir > 0 ? 'anim-in-right' : 'anim-in-left';
+    wrapper.classList.add(outCls);
+    setTimeout(()=>{
+      wrapper.classList.remove(outCls);
+      idx = ni;
+      renderCard();
+      // Restore flip transition after new card is rendered
+      ci.style.transition = '';
+      wrapper.classList.add(inCls);
+      setTimeout(()=>{
+        wrapper.classList.remove(inCls);
+        isAnimating = false;
+        checkSummary(dir);
+      }, 180);
+    }, 180);
+  } else {
+    idx = ni;
+    renderCard();
+    ci.style.transition = '';
+    checkSummary(dir);
+  }
+}
+
+function checkSummary(dir){
+  if(idx === deck.length - 1 && dir > 0){
+    setTimeout(()=>{
+      const seenBookmarks = [...bookmarks].filter(q => seenCards.has(q)).length;
+      const reviewCount = reviewCards.size;
+      document.getElementById("statSeen").textContent = seenCards.size;
+      document.getElementById("statKnown").textContent = knownCards.size;
+      document.getElementById("statReview").textContent = reviewCount;
+      document.getElementById("statBookmarked").textContent = seenBookmarks;
+      const notice = document.getElementById("leechNotice");
+      if(reviewCount > 0){ notice.style.display="block"; document.getElementById("leechCount").textContent = reviewCount; }
+      else { notice.style.display="none"; }
+      document.getElementById("summaryOverlay").classList.add("show");
+    }, 600);
+  }
+}
+
+function toggleBookmark(){
+  const c = deck[idx];
+  const btn = document.getElementById('bookmarkBtn');
+  if(bookmarks.has(c.q)){
+    bookmarks.delete(c.q);
+    btn.textContent='☆'; btn.classList.remove('starred');
+  } else {
+    bookmarks.add(c.q);
+    btn.textContent='★'; btn.classList.add('starred');
+    // star burst
+    btn.style.transform='scale(1.5)';
+    setTimeout(()=>btn.style.transform='',250);
+  }
+}
+
+// Double-tap to bookmark — on cardWrapper only, not whole scene
+// (placed before scene touchend to avoid conflicts)
+let lastTap = 0;
+document.getElementById('cardWrapper').addEventListener('touchend', e => {
+  if(isDraggingCard) return; // don't fire if it was a swipe
+  const now = Date.now();
+  if(now - lastTap < 300 && !touchMoved){
+    e.stopPropagation(); // prevent scene touchend from also firing
+    toggleBookmark();
+  }
+  lastTap = now;
+}, {passive:true});
+
+function showSwipeFeedback(emoji){
+  const el = document.getElementById('swipeFeedback');
+  el.textContent = emoji;
+  el.classList.remove('show','hide');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(()=>{ el.classList.remove('show'); el.classList.add('hide'); }, 700);
+}
+
+function filterCards(cat, el){
+  document.querySelectorAll('.tag-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(cat === 'ALL') deck = [...ALL_CARDS];
+  else if(cat === 'PYQ') deck = ALL_CARDS.filter(c=>c.pyq);
+  else if(cat === 'BOOKMARKED') deck = ALL_CARDS.filter(c=>bookmarks.has(c.q));
+  else deck = ALL_CARDS.filter(c=>c.cat===cat);
+  if(deck.length === 0){ deck = [{cat:'INFO',q:'No saved cards yet!',a:'<span class="hl">Double-tap</span> any card or press the <span class="hl">☆ star</span> to bookmark it — it will appear here.'}]; }
+  idx=0; renderCard();
+}
+
+function shuffleCards(){
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  idx=0; renderCard();
+}
+
+function restart(){
+  document.getElementById('summaryOverlay').classList.remove('show');
+  seenCards.clear();
+  deck = [...ALL_CARDS];
+  idx=0; renderCard();
+}
+
+function restartReviewOnly(){
+  document.getElementById('summaryOverlay').classList.remove('show');
+  const reviewDeck = ALL_CARDS.filter(c => reviewCards.has(c.q));
+  if(reviewDeck.length === 0){ restart(); return; }
+  seenCards.clear();
+  deck = reviewDeck;
+  idx=0; renderCard();
+}
+
+function toggleFocus(){
+  const on = document.body.classList.toggle('focus-mode');
+  document.querySelector('.focus-btn').textContent = on ? '⊠' : '⛶';
+  document.body.style.overflow = on ? 'hidden' : '';
+}
+
+function toggleTheme(){
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+  document.getElementById('themeBtn').textContent = dark?'🌙':'☀️';
+}
+
+// ── Drag-follow swipe ──
+// Card follows finger in real time; on release snaps to next/prev or bounces back
+const scene = document.getElementById('cardScene');
+const wrapper = document.getElementById('cardWrapper');
+let dragX = 0;
+let isDraggingCard = false;
+let swipeDecided = false; // once we decide horizontal, lock it
+
+scene.addEventListener('touchstart', e => {
+  if(isAnimating) return;
+  isTouchEvent = true;
+  touchMoved = false;
+  swipeDecided = false;
+  isDraggingCard = false;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  dragX = 0;
+  // Remove transition so card follows finger instantly
+  wrapper.style.transition = 'none';
+}, {passive: true});
+
+scene.addEventListener('touchmove', e => {
+  if(isAnimating) return;
+  const dx = e.touches[0].clientX - touchStartX;
+  const dy = e.touches[0].clientY - touchStartY;
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+
+  if(!swipeDecided) {
+    if(adx < 6 && ady < 6) return; // not moved enough yet
+    if(ady > adx) { swipeDecided = true; isDraggingCard = false; return; } // vertical scroll
+    swipeDecided = true;
+    isDraggingCard = true;
+    touchMoved = true;
+  }
+  if(!isDraggingCard) return;
+  e.preventDefault(); // prevent page scroll during horizontal drag
+  dragX = dx;
+  // Card follows finger with slight resistance at edges
+  const resistance = 0.82;
+  const tx = dragX * resistance;
+  const rot = tx * 0.018; // subtle tilt, less aggressive
+  const op = Math.max(0.4, 1 - Math.abs(tx) / (scene.offsetWidth * 1.2));
+  wrapper.style.transform = `translateX(${tx}px) rotate(${rot}deg)`;
+  wrapper.style.opacity = op;
+}, {passive: false});
+
+scene.addEventListener('touchend', e => {
+  // Always clean up wrapper state even if animating
+  if(isAnimating) {
+    wrapper.style.transform='';
+    wrapper.style.opacity='';
+    wrapper.style.transition='';
+    return;
+  }
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+
+  if(!isDraggingCard) {
+    // Check for vertical swipe up/down (known / review)
+    if(ady > 60 && ady > adx * 1.5 && touchMoved){
+      wrapper.style.transform = '';
+      wrapper.style.opacity = '';
+      wrapper.style.transition = '';
+      const c = deck[idx];
+      if(dy < 0){ // swipe up = known ✓
+        knownCards.add(c.q); reviewCards.delete(c.q);
+        showSwipeFeedback('✅ Known!');
+      } else { // swipe down = review
+        reviewCards.add(c.q); knownCards.delete(c.q);
+        showSwipeFeedback('🔁 Review');
+      }
+      return;
+    }
+    // Tap = flip (only if barely moved)
+    wrapper.style.transform = '';
+    wrapper.style.opacity = '';
+    wrapper.style.transition = '';
+    if(!touchMoved) flipCard();
+    return;
+  }
+
+  const threshold = scene.offsetWidth * 0.18; // 18% — easier to trigger
+  const shouldNav = Math.abs(dragX) > threshold && Math.abs(dy) < 120;
+
+  if(shouldNav) {
+    const dir = dragX < 0 ? 1 : -1;
+    const ni = idx + dir;
+    if(ni >= 0 && ni < deck.length) {
+      // Fly card out
+      isAnimating = true;
+      const flyX = dragX < 0 ? '-115%' : '115%';
+      wrapper.style.transition = 'transform .15s cubic-bezier(.55,0,1,1), opacity .15s ease';
+      wrapper.style.transform = `translateX(${flyX}) rotate(${dragX < 0 ? -4 : 4}deg)`;
+      wrapper.style.opacity = '0';
+      setTimeout(() => {
+        wrapper.style.transition = 'none';
+        wrapper.style.transform = dragX < 0 ? 'translateX(100%)' : 'translateX(-100%)';
+        wrapper.style.opacity = '0';
+        // Instantly reset flip state before rendering new card
+        const ci = document.getElementById('cardInner');
+        ci.style.transition = 'none';
+        ci.classList.remove('flipped');
+        isFlipped = false;
+        ci.getBoundingClientRect();
+        idx = ni;
+        renderCard('noEnter');
+        ci.style.transition = '';
+        // Slide new card in
+        requestAnimationFrame(() => {
+          wrapper.style.transition = 'transform .16s cubic-bezier(0,0,.3,1), opacity .16s ease';
+          wrapper.style.transform = 'translateX(0) rotate(0deg)';
+          wrapper.style.opacity = '1';
+          setTimeout(() => {
+            wrapper.style.transition = '';
+            wrapper.style.transform = '';
+            wrapper.style.opacity = '';
+            isAnimating = false;
+            checkSummary(dir);
+          }, 160);
+        });
+      }, 150);
+    } else {
+      // Can't navigate — bounce back
+      bounceBack();
+    }
+  } else {
+    bounceBack();
+  }
+}, {passive: true});
+
+function bounceBack() {
+  wrapper.style.transition = 'transform .22s cubic-bezier(.2,1.4,.5,1), opacity .22s ease';
+  wrapper.style.transform = 'translateX(0) rotate(0deg)';
+  wrapper.style.opacity = '1';
+  setTimeout(() => {
+    wrapper.style.transition = '';
+    wrapper.style.transform = '';
+    wrapper.style.opacity = '';
+  }, 220);
+}
+
+// Mouse click = flip (not after touch)
+document.getElementById('cardWrapper').addEventListener('click',()=>{
+  if(isTouchEvent){isTouchEvent=false;return;} flipCard();
+});
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();flipCard();}
+  if(e.code==='ArrowRight') navigate(1,false);
+  if(e.code==='ArrowLeft')  navigate(-1,false);
+});
+
+// Progress bar scrub
+const track=document.getElementById('progressTrack');
+let dragging=false;
+function seekTo(x){
+  const r=track.getBoundingClientRect();
+  const newIdx=Math.round(Math.max(0,Math.min(1,(x-r.left)/r.width))*(deck.length-1));
+  if(newIdx===idx) return;
+  idx=newIdx;
+  // Instant render — no animation during scrub
+  const c=deck[idx];
+  document.getElementById('cardNum').textContent='Q.'+(idx+1);
+  document.getElementById('cardCategory').textContent=c.cat.replace(/_/g,' ');
+  document.getElementById('cardQuestion').textContent=c.q;
+  document.getElementById('cardAnswer').innerHTML=c.a;
+  document.getElementById('pyqBadge').style.display=c.pyq?'inline':'none';
+  const ci=document.getElementById('cardInner');
+  ci.style.transition='none';
+  ci.classList.remove('flipped');
+  isFlipped=false;
+  ci.getBoundingClientRect();
+  ci.style.transition='';
+  updateProgress();
+  document.getElementById('prevBtn').disabled=idx===0;
+  document.getElementById('nextBtn').disabled=idx===deck.length-1;
+  document.getElementById('navCounter').textContent=(idx+1)+' / '+deck.length;
+  const btn=document.getElementById('bookmarkBtn');
+  if(bookmarks.has(c.q)){btn.textContent='★';btn.classList.add('starred');}
+  else{btn.textContent='☆';btn.classList.remove('starred');}
+}
+track.addEventListener('mousedown',e=>{dragging=true;track.classList.add('dragging');seekTo(e.clientX);});
+document.addEventListener('mousemove',e=>{if(dragging)seekTo(e.clientX);});
+document.addEventListener('mouseup',()=>{dragging=false;track.classList.remove('dragging');});
+track.addEventListener('touchstart',e=>{dragging=true;track.classList.add('dragging');seekTo(e.touches[0].clientX);},{passive:true});
+document.addEventListener('touchmove',e=>{if(dragging && !isDraggingCard)seekTo(e.touches[0].clientX);},{passive:true});
+document.addEventListener('touchend',()=>{dragging=false;track.classList.remove('dragging');});
+
+// ── Option 1: Pulse thumb on load (3 pulses) ──
+const thumb = document.getElementById('progressThumb');
+const fill  = document.getElementById('progressFill');
+setTimeout(()=>{
+  thumb.classList.add('do-pulse');
+  thumb.addEventListener('animationend', ()=> thumb.classList.remove('do-pulse'), {once:true});
+}, 600);
+
+// ── Option 2: Hide "drag to jump" hint after first interaction ──
+const hint = document.getElementById('progressHint');
+function hideHint(){
+  hint.style.transition = 'opacity .5s';
+  hint.classList.add('hidden');
+}
+track.addEventListener('mousedown', hideHint, {once:true});
+track.addEventListener('touchstart', hideHint, {once:true, passive:true});
+
+// ── Option 4: Auto-demo — thumb slides out then snaps back ──
+let userInteracted = false;
+track.addEventListener('mousedown', ()=>{ userInteracted=true; }, {once:true});
+track.addEventListener('touchstart', ()=>{ userInteracted=true; }, {once:true, passive:true});
+
+setTimeout(()=>{
+  if(userInteracted || dragging) return;
+  // Grow thumb slightly to signal it's interactive
+  thumb.style.width  = '18px';
+  thumb.style.height = '18px';
+
+  const steps = [
+    {pos:'20%', dur:400},
+    {pos:'40%', dur:350},
+    {pos:'0%',  dur:550},
+  ];
+  let i = 0;
+  function step(){
+    if(i >= steps.length || userInteracted){ finish(); return; }
+    const s = steps[i++];
+    thumb.style.transition = `left ${s.dur}ms cubic-bezier(.4,0,.6,1)`;
+    fill.style.transition  = `width ${s.dur}ms cubic-bezier(.4,0,.6,1)`;
+    thumb.style.left = s.pos;
+    fill.style.width = s.pos;
+    setTimeout(step, s.dur + 55);
+  }
+  function finish(){
+    thumb.style.transition = 'left .2s ease';
+    fill.style.transition  = 'width .2s ease';
+    thumb.style.width  = '';
+    thumb.style.height = '';
+    updateProgress(); // snap back to actual position
+  }
+  step();
+  const totalDur = steps.reduce((a,s)=> a + s.dur + 55, 0) + 120;
+  setTimeout(finish, totalDur);
+}, 1500);
+
+renderCard();
+</script>
+</body>
+</html>
